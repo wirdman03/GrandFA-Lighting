@@ -1,0 +1,12 @@
+/target/
+/.tmp/
+._*
+.DS_Store
+__pycache__/
+*.journal*
+*.key
+*.pem
+*.crt
+*.p12
+*.pfx
+!/examples/v1.journal
