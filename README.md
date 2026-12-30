@@ -1,42 +1,64 @@
-<p align="center"><img src="ui/grandfa.png" width="485" alt="GrandFA"></p>
+<p align="center">
+  <img src="ui/grandfa.png" alt="GrandFA" width="320">
+</p>
 
-# GrandFA · Bêta 0.1.0
+<h1 align="center">GrandFA</h1>
 
-GrandFA est un pupitre lumière libre pour macOS, Windows et Linux. Prépare un patch, enregistre des positions, programme une séquence ou construis des effets sur une grille de projecteurs. Tu peux commencer sans boîtier, avec un spectacle de démonstration et les sorties désarmées.
+<p align="center">
+  <strong>Un pupitre lumière libre pour macOS, Windows et Linux.</strong><br>
+  Préparez votre scène, dessinez les mouvements de vos lyres et programmez vos séquences.
+</p>
 
-## Télécharger le pupitre
+<p align="center">
+  <a href="#télécharger-grandfa"><strong>Télécharger la bêta 0.1.0</strong></a> ·
+  <a href="#votre-premier-effet">Essayer sans matériel</a> ·
+  <a href="https://github.com/wirdman03/GrandFA-Lighting/issues/new">Donner votre avis</a>
+</p>
 
-| Système | Fichier | Démarrage |
+> [!WARNING]
+> **GrandFA est encore en bêta.** Cette version est destinée aux essais. Pour l’instant, évitez de l’utiliser en spectacle. Travaillez sur une copie de votre show et gardez les sorties désarmées pour découvrir le logiciel.
+
+## Que peut-on faire avec GrandFA ?
+
+- **Préparer un plateau.** Choisissez vos projecteurs, leur mode DMX et leur adresse dans le [patch](docs/bibliotheque-projecteurs.md). La bibliothèque propose **4 105 modes DMX** pour **1 159 références**, profils génériques compris. Vous pouvez aussi importer vos propres fichiers QXF, GDTF ou JSON.
+- **Créer un effet.** Faites défiler une couleur sur une rangée de PAR ou dessinez une courbe pour vos lyres dans [Phaser Editor](docs/phaser-surface.md). Réglez la vitesse et le décalage entre projecteurs, puis observez le résultat en [3D](docs/scene3d.md).
+- **Construire une séquence.** Enregistrez vos tableaux, réglez les fondus et passez au suivant avec **GO**. Essayez de piloter trois séquences à la fois avec [Prisme](docs/prisme-accueil.md).
+- **Organiser votre écran.** Déplacez les fenêtres par le titre, tirez le coin inférieur droit pour changer leur taille et fermez-les avec la **×**. [Voir les gestes du pupitre](docs/fenetres-pupitre.md).
+
+## Télécharger GrandFA
+
+| Système | Bêta 0.1.0 | Premier démarrage |
 | --- | --- | --- |
-| **Mac** Intel et Apple Silicon | [ZIP universel](https://github.com/wirdman03/GrandFA-Lighting/releases/download/v0.1.0/GrandFA-0.1.0-macOS-universal.zip) | Extrais le ZIP, puis ouvre **GrandFA.app**. |
-| **Windows** x64 | [ZIP portable](https://github.com/wirdman03/GrandFA-Lighting/releases/download/v0.1.0/GrandFA-0.1.0-Windows-x64.zip) | Extrais tout le dossier. Ouvre **GrandFA.exe** sans déplacer le dossier `runtime`. |
-| **Linux** x86-64 | [Archive portable](https://github.com/wirdman03/GrandFA-Lighting/releases/download/v0.1.0/GrandFA-0.1.0-Linux-amd64.tar.gz) ou [Debian amd64](https://github.com/wirdman03/GrandFA-Lighting/releases/download/v0.1.0/GrandFA-0.1.0-Linux-amd64.deb) | Lance `./bin/lanterne-pupitre` depuis l’archive extraite, ou `lanterne-pupitre` après installation. |
-| **Linux** ARM64 | [Archive portable](https://github.com/wirdman03/GrandFA-Lighting/releases/download/v0.1.0/GrandFA-0.1.0-Linux-arm64.tar.gz) ou [Debian arm64](https://github.com/wirdman03/GrandFA-Lighting/releases/download/v0.1.0/GrandFA-0.1.0-Linux-arm64.deb) | Même commande, avec la version ARM64. |
+| **macOS** · Apple Silicon et Intel | [Télécharger pour Mac](https://github.com/wirdman03/GrandFA-Lighting/releases/download/v0.1.0/GrandFA-0.1.0-macOS-universal.zip) | Décompressez le ZIP et ouvrez **GrandFA.app**. |
+| **Windows** · x64 | [Télécharger pour Windows](https://github.com/wirdman03/GrandFA-Lighting/releases/download/v0.1.0/GrandFA-0.1.0-Windows-x64.zip) | Extrayez le dossier entier et ouvrez **GrandFA.exe**. |
+| **Linux** · x86-64 | [Archive](https://github.com/wirdman03/GrandFA-Lighting/releases/download/v0.1.0/GrandFA-0.1.0-Linux-amd64.tar.gz) ou [Debian](https://github.com/wirdman03/GrandFA-Lighting/releases/download/v0.1.0/GrandFA-0.1.0-Linux-amd64.deb) | [Prérequis et installation](docs/paquet-linux.md) |
+| **Linux** · ARM64 | [Archive](https://github.com/wirdman03/GrandFA-Lighting/releases/download/v0.1.0/GrandFA-0.1.0-Linux-arm64.tar.gz) ou [Debian](https://github.com/wirdman03/GrandFA-Lighting/releases/download/v0.1.0/GrandFA-0.1.0-Linux-arm64.deb) | [Prérequis et installation](docs/paquet-linux.md) |
 
-[Page de la préversion](https://github.com/wirdman03/GrandFA-Lighting/releases/tag/v0.1.0) · [Empreintes SHA-256](https://github.com/wirdman03/GrandFA-Lighting/releases/download/v0.1.0/SHA256SUMS) · [Installation Mac et Windows](docs/paquets-bureau.md) · [Linux et prérequis](docs/paquet-linux.md)
+[Notes de version](https://github.com/wirdman03/GrandFA-Lighting/releases/tag/v0.1.0) · [Empreintes SHA-256](https://github.com/wirdman03/GrandFA-Lighting/releases/download/v0.1.0/SHA256SUMS) · [Guide Mac et Windows](docs/paquets-bureau.md)
 
-L’app Mac porte une signature locale et n’est pas notarisée par Apple. Windows peut également prévenir que l’éditeur est inconnu. Garde les protections du système en place. Les versions Windows et Linux nécessitent encore une validation sur les postes des utilisateurs.
+La version Mac porte une signature locale, sans notarisation Apple. Windows peut également afficher un avertissement sur l’éditeur. Conservez les protections de votre système. Les essais sur des postes Windows et Linux réels restent à compléter.
 
-## Premier essai, sans matériel
+## Votre premier effet
 
-1. Dans [l’accueil](docs/accueil.md), crée un **nouveau spectacle** dans un dossier vide ou ouvre une démonstration. Conserve une copie des spectacles auxquels tu tiens.
-2. Ouvre **Menu → Patch → Insert New Fixtures → Library**. Essaie `ZENIT W300 15ch` ou `SHEHDS 60W 11ch`. Lis les canaux dans **Détails** avant de choisir le mode et l’adresse.
-3. Déplace les fenêtres par le titre. Utilise le coin inférieur droit pour les redimensionner et la **×** pour les fermer. Consulte [les gestes du pupitre](docs/fenetres-pupitre.md) et le [guide de l’interface](docs/interface.md).
-4. Enregistre le spectacle. Les dispositions du poste et le contenu du spectacle se sauvegardent séparément.
+Pas besoin de boîtier DMX pour voir huit projecteurs s’allumer les uns après les autres.
 
-## Ce que cette bêta apporte
+1. Ouvrez **Backup → Shows → Essais…** et choisissez **8 PAR + 4 lyres**.
+2. Choisissez un dossier de travail. Cliquez sur **Créer l’essai**, puis sur **Charger l’essai**.
+3. Dans **Effets**, touchez la case **2** et ouvrez **3D** pour voir le chenillard en fondu. Essayez la case **1** pour comparer avec une transition franche.
+4. Revenez dans **2 Preset** et choisissez **Dimmer 1 → case 1 Noir** pour éteindre les huit PAR.
 
-- La [bibliothèque de projecteurs](docs/bibliotheque-projecteurs.md) propose **4 105 modes** répartis sur **1 159 couples marque et modèle**, profils génériques inclus. Parmi eux, **607 modes** réservent plusieurs cellules ou blocs dans le patch. Le catalogue précise l’ordre des canaux, les octets fins et les limites d’import.
-- Des fichiers personnels QXF, GDTF ou JSON peuvent compléter le catalogue. L’aperçu signale les modes que GrandFA ne sait pas représenter.
-- Le patch, la feuille de séquence et le diagnostic DMX partagent les commandes de fenêtre du pupitre. Les dialogues du système conservent leurs commandes habituelles.
-- Le [guide des interfaces DMX](docs/interfaces-dmx.md) distingue les transports proposés et la compatibilité confirmée sur matériel. Vérifie le mode de l’appareil, le câblage et l’adresse avant toute émission.
+[Découvrir le pupitre](docs/accueil.md) · [Explorer les effets](docs/effets-reference.md) · [Vérifier son interface DMX](docs/interfaces-dmx.md)
 
-**Limites.** Une fiche sélectionnable décrit une affectation de canaux. Elle ne garantit ni l’identification automatique de l’appareil, ni une validation de chaque fonction sur scène. Les essais matériels antérieurs sur DMX USB Pro et deux projecteurs SHEHDS ne qualifient pas tous les boîtiers ni tous les appareils. Prévois une solution de repli pour un spectacle.
+## Aidez-nous à améliorer GrandFA
 
-## Contribuer
+Votre lyre répond comme prévu ? Une commande est difficile à trouver ? Il manque un mode sur votre projecteur ? **Les essais réussis nous intéressent autant que les bugs.**
 
-[Signaler un problème](https://github.com/wirdman03/GrandFA-Lighting/issues) en indiquant le système, la version, les étapes, le résultat attendu et le résultat observé. Pour une fiche, ajoute la référence exacte, le mode DMX et la page du manuel constructeur. Retire les adresses réseau, les numéros de série et les données privées.
+[Racontez-nous votre essai ou proposez une idée](https://github.com/wirdman03/GrandFA-Lighting/issues/new). Indiquez votre système, votre version de GrandFA et ce que vous avez observé. Pour un essai matériel, ajoutez le boîtier, le modèle du projecteur et son mode DMX. Pensez à masquer vos données personnelles sur les captures.
 
-Le moteur Rust conserve le nom technique `lanterne`. L’interface utilise Python et Tk. Pour les sources, les essais hors ligne et le conditionnement, voir [Développement](DEVELOPPEMENT.md).
+La présence d’un profil dans la bibliothèque ne garantit pas que toutes ses fonctions ont été testées sur le projecteur. Vos retours nous aident à préciser les compatibilités et à choisir les prochaines améliorations. Merci !
 
-Le code original est sous [licence MIT](LICENSE). Les plans de canaux d’Open Fixture Library et de QLC+ conservent leurs [licences, crédits et références](CREDITS.md). GrandFA est indépendant des fabricants cités.
+---
+
+[Développement](DEVELOPPEMENT.md) · [Licence MIT du code original](LICENSE) · [Crédits et licences des profils](CREDITS.md)
+
+GrandFA est un projet indépendant des fabricants cités. Le moteur Rust conserve le nom technique `lanterne`. L’interface utilise Python et Tk.
