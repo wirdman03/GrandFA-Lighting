@@ -12,7 +12,7 @@ import re
 import time
 
 if __package__:
-    from . import surface_preset_creator as creator, surface_sheet as sheet
+    from . import profiles, surface_preset_creator as creator, surface_sheet as sheet
     from .surface_paint import (
         BLACK,
         WHITE,
@@ -31,7 +31,7 @@ if __package__:
         SELECT,
     )
 else:
-    import surface_preset_creator as creator, surface_sheet as sheet
+    import profiles, surface_preset_creator as creator, surface_sheet as sheet
     from surface_paint import (
         BLACK,
         WHITE,
@@ -94,6 +94,16 @@ def _numbers(rgb):
     return " ".join(map(str, rgb))
 
 
+def _mix_mode(fixture):
+    # A hidden custom layout needs the engine's complete channel map. Never
+    # infer a subtractive triplet from the absence of red on a fixture.
+    if len(fixture.values) >= 6 and None not in fixture.values[3:6]:
+        return "RGB"
+    if fixture.mode == "CUSTOM":
+        return "?"
+    return "CMY" if set("CMY") <= profiles.parse(fixture.mode).keys() else ""
+
+
 @dataclass(frozen=True, slots=True)
 class _Target:
     context: tuple
@@ -109,7 +119,11 @@ class _Target:
 
     @property
     def incompatible(self):
-        return next((ident for ident, _, _, rgb in self.fixtures if not rgb), None)
+        return next((ident for ident, _, _, mode in self.fixtures if not mode), None)
+
+    @property
+    def uncertain(self):
+        return len(self.fixtures) < self.selected or any(row[3] == "?" for row in self.fixtures)
 
     @property
     def usable(self):
@@ -206,7 +220,7 @@ class Swatches:
         if not context or not d or not self.v.live:
             return None
         # Seule la présence des canaux compte ici, jamais leur valeur en sortie.
-        fixtures = tuple((f.id, f.rank, f.mode, None not in f.values[3:6]) for f in d.fixtures if f.rank)
+        fixtures = tuple((f.id, f.rank, f.mode, _mix_mode(f)) for f in d.fixtures if f.rank)
         return _Target(context, d.revision, d.selected, d.first, d.blind, fixtures, d.programmer[3:6])
 
     def _fail(self, message=None):
@@ -544,10 +558,12 @@ class Swatches:
         if not t.selected:
             return f"{mode} · Aucune sélection", SOFT
         if t.incompatible is not None:
-            return f"{mode} · RGB absent sur ID {t.incompatible}", ORANGE
-        if len(t.fixtures) < t.selected:
-            return f"{mode} · {t.selected} sélectionnés · RGB à vérifier", ORANGE
-        return f"{mode} · RGB × {t.selected} · ID {t.first}", GREEN
+            return f"{mode} · ID {t.incompatible} · RGB absent ou incomplet, CMY incomplet", ORANGE
+        if t.uncertain:
+            return f"{mode} · {t.selected} sélectionnés · RGB ou CMY à vérifier", ORANGE
+        systems = {row[3] for row in t.fixtures}
+        label = "RGB + CMY" if len(systems) > 1 else next(iter(systems))
+        return f"{mode} · {label} × {t.selected} · ID {t.first}", GREEN
 
     def _header(self, p, box, wide):
         a, t, r, b = box
@@ -605,7 +621,7 @@ class Swatches:
         if exists and self.target.selected:
             if self.target.incompatible is not None:
                 stripe = ORANGE
-            elif len(self.target.fixtures) == self.target.selected:
+            elif not self.target.uncertain:
                 stripe = GREEN
         p.box(x + 4, y + 2, r - 4, y + 4, stripe if exists else BAR)
         split = y + min((b - y) * 0.49, 23 * s)

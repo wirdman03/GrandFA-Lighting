@@ -735,6 +735,9 @@ impl Engine {
                     self.write_absolute((i, b), Value::Level(m), now);
                 }
             }
+            ["SET", "MIX", r, g, b] => {
+                self.set_mixed_color([number(r)?, number(g)?, number(b)?], now)?;
+            }
             ["SET", "DIM", "BY", delta] => self.add_dimmer(delta, now)?,
             ["SET", a, n] | ["SET", a, n, "THRU", _] => {
                 let (a, n) = (attr(a)?, number(n)?);
@@ -780,6 +783,24 @@ impl Engine {
 
             ["RECIPE" | "ROW" | "UNROW" | "COOK" | "RECIPES" | "COOKCHECK", ..] => {
                 return self.recipe_command(&words)
+            }
+            ["GROUP", g, op @ ("ADD" | "REMOVE")] => {
+                // Keep the literal group ID in the same operand position as
+                // GROUP n, including inside stored macros and reference checks.
+                let members = self.groups.get(&id(g)?).ok_or("groupe absent")?;
+                let before = self.selection.len();
+                if *op == "ADD" {
+                    let mut seen: BTreeSet<_> = self.selection.iter().copied().collect();
+                    self.selection
+                        .extend(members.iter().copied().filter(|&fid| seen.insert(fid)));
+                } else {
+                    let drop_ids: BTreeSet<_> = members.iter().copied().collect();
+                    self.selection.retain(|i| !drop_ids.contains(i));
+                }
+                if self.selection.len() != before {
+                    self.grid = grid::Grid::default();
+                    self.forget_individual();
+                }
             }
             ["GROUP", g] => {
                 let g = id(g)?;

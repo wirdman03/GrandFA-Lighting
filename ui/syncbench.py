@@ -7,10 +7,12 @@ from tkinter import filedialog
 
 if __package__:
     from . import av_sync as av
+    from . import desk_chrome
     from .startup import (Action, BG, DEEP, DIM, EDGE, ERROR, FIELD, GOLD, INK, LIVE,
                           PANEL, desktop_metrics, field, font, label)
 else:
     import av_sync as av
+    import desk_chrome
     from startup import (Action, BG, DEEP, DIM, EDGE, ERROR, FIELD, GOLD, INK, LIVE,
                          PANEL, desktop_metrics, field, font, label)
 
@@ -72,7 +74,7 @@ class Bench:
         w, h = max(904, min(1100, sw-64)), max(586, min(698, sh-98))
         win.geometry(f"{w}x{h}+{max(0,(sw-w)//2)}+{max(0,(sh-h)//2-12)}")
         win.minsize(904, 586)
-        win.protocol("WM_DELETE_WINDOW", self.close)
+        desk_chrome.bind_close(win, self.close)
         win.bind("<Escape>", self.close)
         win.bind("<Destroy>", self._destroy, add="+")
         self.count = tk.StringVar(win, "60")

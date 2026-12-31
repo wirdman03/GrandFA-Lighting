@@ -17,7 +17,7 @@ _CLEAR = {
     "CLEARALL": "CLEAR", "CLEARA": "CLEAR",
 }
 _ALIASES = {"F": "FIXTURE", "FI": "FIXTURE", "G": "GROUP", "A": "AT", "T": "THRU", "FU": "FULL"}
-_HEADS = {"FIXTURE", "GROUP", "AT", "FULL", "F", "FI", "G", "A", "FU", *_CLEAR}
+_HEADS = {"FIXTURE", "GROUP", "ATTRIBUTE", "AT", "FULL", "F", "FI", "G", "A", "FU", *_CLEAR}
 
 
 def _change(fields):
@@ -52,10 +52,17 @@ def _selection(fields):
         if i and not sign:
             raise ValueError("Séparer les projecteurs par + ou - ou préciser une plage avec Thru.")
         i += bool(sign)
-        if items[i:i+1] == ["FIXTURE"]:
+        if items[i:i+1] in (["FIXTURE"], ["GROUP"]):
+            group = items[i] == "GROUP"
             i += 1
-        elif group and previous is None:
-            raise ValueError("Après un groupe, préciser Fixture, par exemple Group 5 - Fixture 2.")
+        if group:
+            if not sign or i == len(items):
+                raise ValueError("Indiquer le numéro de groupe après + ou -.")
+            operation = "ADD" if sign == "+" else "REMOVE"
+            steps.append(f"GROUP {_id(items[i], 'Group')} {operation}")
+            i += 1
+            previous = None
+            continue
         if i == len(items):
             raise ValueError("Indiquer un numéro de projecteur après Fixture, + ou -.")
         a = b = _fixture(items[i])
@@ -79,6 +86,37 @@ def _selection(fields):
             steps.append(f"{prefix} {term}")
         previous = remove
     return steps
+
+
+def _specific(line):
+    """Compléments directs de la ligne. Aucune interprétation de code libre."""
+    attribute = re.fullmatch(
+        r'ATTRIBUTE[ \t]+("[A-Z][A-Z0-9]*"|[A-Z][A-Z0-9]*)[ \t]+(?:AT|A)[ \t]+'
+        r'([A-Z0-9.]+)(?:[ \t]+(?:THRU|T)[ \t]+([A-Z0-9.]+))?', line, re.I | re.ASCII)
+    if attribute:
+        if __package__:
+            from .profiles import ATTRIBUTES
+        else:
+            from profiles import ATTRIBUTES
+        name, first, last = attribute.groups()
+        name = name.strip('"').upper()
+        if name == "DIMMER":
+            name = "DIM"
+        if name not in ATTRIBUTES:
+            raise ValueError("Attribut inconnu. Vérifie la liste du projecteur.")
+        body = f"SET {name} {_level(first.upper())}"
+        if last is not None:
+            body += f" THRU {_level(last.upper())}"
+        return body
+    match = re.match(r'(?:AT|A)[ \t]+GEL(?:[ \t]+|$)', line, re.I | re.ASCII)
+    if match:
+        if __package__:
+            from .surface_book import gel
+        else:
+            from surface_book import gel
+        swatch = gel(line[match.end():])
+        return "SET MIX " + " ".join(map(str, swatch.rgb))
+    return None
 
 
 def blind_command(text, page):
@@ -111,6 +149,12 @@ def translate_programmer(text: str, sequence=1) -> str | None:
     head = re.match("[A-Za-z]+", line)
     if not line or (line[0] not in "0123456789+-." and (not head or head[0].upper() not in _HEADS)):
         return None
+    if len(text) <= 4096 and head and head[0].upper() in ("AT", "A", "ATTRIBUTE"):
+        command = _specific(line)
+        if command:
+            return command
+        if head[0].upper() == "ATTRIBUTE":
+            raise ValueError('Utiliser Attribute "Pan" At 40 ou Attribute Tilt At 10 Thru 90.')
     if len(text) > 4096 or not text.isascii() or not re.fullmatch(r"[A-Za-z0-9.+ \t-]+", line):
         raise ValueError("Une seule expression lumière ASCII de 4096 caractères au maximum.")
     if re.fullmatch(r"GROUP\s+\+?[0-9]+", line, re.IGNORECASE):

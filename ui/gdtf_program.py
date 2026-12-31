@@ -30,6 +30,40 @@ def parse_grid(message,tag,revision):
     return grid
 
 
+# Preserve the declared order of each wheel, including repeated slots. A bare
+# 0..255 control gives us no named optical state or safe rotation stop.
+OPTICS = {
+    "GOBO": "Gobo 1", "GOBOROT": "Rotation gobo 1",
+    "GOBO2": "Gobo 2", "GOBOROT2": "Rotation gobo 2",
+    "PRISM": "Prisme", "PRISMROT": "Rotation prisme",
+    "IRIS": "Iris", "FROST": "Frost", "FOCUS": "Focus", "ZOOM": "Zoom",
+}
+
+
+def optical_channels(fixture):
+    """Independent channels with slot information or a table of ranges."""
+    if fixture is None:
+        return {}
+    available = {ch.target: ch for ch in fixture.channels if ch.target in OPTICS and ch.report.ranges}
+    return {attr: ch for attr in OPTICS if (ch := available.get(attr)) is not None
+            and not fixture.read_only(attr) and ch.bits in (8, 16)
+            and (len(ch.report.ranges) > 1 or ch.report.ranges[0].slot is not None)}
+
+
+def optical_code(fixture, channel, index):
+    """Only a local proposal. value_choice still checks every selected fixture."""
+    if optical_channels(fixture).get(channel.target) is not channel:
+        raise ValueError("Relire les plages de cette optique.")
+    ranges = channel.report.ranges
+    if type(index) is not int or not 0 <= index < len(ranges):
+        raise ValueError("Choisir une plage de l’optique.")
+    item = ranges[index]
+    code = (item.first + item.last) // 2
+    if item.condition or channel.locate(code) is not item:
+        raise ValueError("Vérifier la fonction et son canal maître.")
+    return code
+
+
 def same_range(ch, other):
     """L’adresse et la géométrie varient entre cellules, la table des fonctions doit rester identique."""
     a,b = ch.report,other.report

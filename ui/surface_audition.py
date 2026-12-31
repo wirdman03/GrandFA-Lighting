@@ -158,8 +158,11 @@ class Audition:
             v.reject(str(exc))
             return
         self.wait = (self.owner, time.monotonic(), self.state, action, value, tag)
-        if v.desk.dispatch(line) is False:
-            self.reject("Commande de pas non envoyée.")
+        try:
+            if v.desk.dispatch(line) is False:
+                self.reject("Commande de pas non envoyée.")
+        except (OSError, RuntimeError, ValueError):
+            self.reject("Commande de pas non confirmée. Vérifie la liaison.")
         v.check_indicators()
         v.request()
 
@@ -168,6 +171,47 @@ class Audition:
             self.cursor[int(self.state.blind)] = n
             if self.state.step != n:
                 self.edit("STEP", n)
+
+    def command(self, line, *, repeat=False):
+        """Target a step without switching Single Step on behind the operator's back."""
+        v = self.v
+        words = line.upper().split()
+        if not words or words[0] != "STEP":
+            return False
+        if repeat or v.guard.active:
+            raise ValueError("Saisis le pas sur le pupitre actif.")
+        if (not line.replace("\t", " ").isprintable() or len(words) != 2
+                or (words[1] != "OFF" and not (words[1].isascii() and words[1].isdecimal()
+                    and len(words[1]) <= 2 and 1 <= int(words[1]) <= 64))):
+            raise ValueError("Utilise Step 1 à Step 64 ou Step Off.")
+        if not self.current():
+            self.due = 0
+            raise ValueError("Attends la lecture du programmeur avant de choisir le pas.")
+        n = 0 if words[1] == "OFF" else int(words[1])
+        phase = v.phase if n and v.screen.uses("phaser") and not v.keys else None
+        if phase is not None:
+            if (phase.preset.source or phase.preset.sent or phase.pending or phase.drag
+                    or phase.menu or phase.review):
+                raise ValueError("Termine le geste dans Phaser avant de choisir un pas.")
+            if n > len(phase.draft.points):
+                raise ValueError(f"Ce phaser contient {len(phase.draft.points)} pas.")
+        # In normal playback the cursor stays local. A step which is already
+        # being auditioned uses the existing revision/generation guard.
+        if self.state.step and self.state.step != n:
+            self.edit("STEP", n)
+            if not self.writing():
+                raise ValueError("Changement de pas non envoyé. Vérifie la liaison.")
+        if n:
+            self.cursor[int(self.state.blind)] = n
+            if phase is not None:
+                phase.book.focus, phase.book.multi = n - 1, False
+            v.feedback = (f"Pas {n} · Single Step" if self.state.step else
+                          f"Pas {n} sélectionné · Single Step pour l’isoler")
+        else:
+            v.feedback = "Fin de Single Step demandée" if self.state.step else "Single Step déjà désactivé"
+        v.shade = YELLOW
+        v.request()
+        return True
 
     def selected(self):
         return self.cursor[int(bool(self.v.data and self.v.data.blind))]

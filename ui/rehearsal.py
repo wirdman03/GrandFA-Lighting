@@ -6,9 +6,11 @@ import threading
 import tkinter as tk
 
 if __package__:
+    from . import desk_chrome
     from .startup import (Action, BG, DIM, ERROR, FIELD, INK, LIVE, PANEL, YELLOW,
                           desktop_metrics, label)
 else:
+    import desk_chrome
     from startup import (Action, BG, DIM, ERROR, FIELD, INK, LIVE, PANEL, YELLOW,
                          desktop_metrics, label)
 
@@ -47,7 +49,7 @@ class Rehearsal:
         width, height = max(620, min(sw-70, 964)), max(554, min(sh-105, 620))
         w.geometry(f"{width}x{height}+{max(0,(sw-width)//2)}+{max(0,(sh-height)//2-12)}")
         w.minsize(620, 554)
-        w.protocol("WM_DELETE_WINDOW", self.close)
+        desk_chrome.bind_close(w, self.close)
         w.bind("<Escape>", self.close)
         w.bind("<Destroy>", self.destroyed, add="+")
         head = tk.Frame(w, bg=BG)

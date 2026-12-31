@@ -42,6 +42,6 @@ def identity(base):
 # La lecture est faite une seule fois, sans accès disque pendant le rendu.
 BUILD = identity(Path(__file__).resolve().parent.parent)
 NAME = "GrandFA"
-RELEASE = "0.1.0"
+RELEASE = "0.1.1"
 VERSION = NAME + " " + RELEASE + " bêta" + ("   ·   " + BUILD if BUILD else "")
 PRODUCT = NAME + "   ·   " + BUILD if BUILD.startswith("Essai ") else VERSION

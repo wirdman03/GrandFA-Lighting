@@ -4,7 +4,7 @@ La fonction [translate](../ui/surface_commands.py) reconnaît un sous-ensemble d
 
 ## Sélection et intensité
 
-| Saisie | Ligne Lanterne |
+| Saisie | Résultat dans GrandFA |
 |---|---|
 | `Fixture 1 Thru 8` | `SELECT 1 THRU 8` |
 | `Fixture 1.2` | `SELECT 1.2` pour la deuxième cellule de la matrice 1 |
@@ -14,6 +14,13 @@ La fonction [translate](../ui/surface_commands.py) reconnaît un sous-ensemble d
 | `Fixture 8 Thru 1 At 10 Thru 90` | `BATCH SELECT 8 THRU 1 ; SET DIM 6554 THRU 58982` |
 | `Group 1` | Commande native `GROUP 1` |
 | `Group 1 At Full` | `BATCH GROUP 1 ; SET DIM 65535` |
+| `Group 91 + 92` | Réunit les deux groupes dans leur ordre de sélection. Un projecteur commun garde sa première place. |
+| `Group 91 - 92` | Garde les membres du premier groupe qui ne figurent pas dans le second. |
+| `Group 91 + Fixture 101 Thru 104` | Ajoute les projecteurs 101 à 104 après le groupe 91. |
+| `Attribute "Pan" At 40` | Règle Pan à 40 % de sa course, indépendamment de l’intensité. |
+| `Attribute Tilt At 10 Thru 90` | Répartit Tilt selon l’ordre de la sélection. |
+| `At Gel L106` | Applique la teinte approchée LEE 106 du [nuancier](couleur-surface.md). Une référence ambiguë demande une précision. |
+| `Step 2` ou `Step Off` | Choisit le deuxième pas ou libère le pas figé. Voir [Single Step](pas-programmeur.md). |
 | `At 20` | `SET DIM 13107` |
 | `At 0` | `SET DIM 0` |
 | `Full` ou `At Full` | `SET DIM 65535` |
@@ -90,7 +97,7 @@ Après les commandes locales de vues et de filtre, essayer successivement les tr
 - `None` laisse la saisie d’origine au contrôleur existant. Ce résultat ne vaut pas validation. Les commandes natives, dont les lots, conservent leur traitement et leurs propres limites.
 - En cas de `ValueError`, afficher le message et ne rien envoyer. Ne jamais réessayer la ligne brute ni lancer une cue de remplacement.
 
-Hors libellés et syntaxe de création, les formes de cette page acceptent les mots entiers sans distinction de casse, une ligne ASCII de 4 096 caractères au plus, des numéros de 1 à 65 535 sans signe ni zéro initial et des sélections de 131 070 numéros avant retrait des doublons. Les sous-commandes, chemins, adresses, exécuteurs, macros, libellés et options ne sont pas admis dans ces formes. Seul le traducteur compose le séparateur interne du lot.
+Hors libellés, syntaxe de création et recherche d’une teinte par nom, les formes de cette page acceptent les mots entiers sans distinction de casse, une ligne ASCII de 4 096 caractères au plus, des numéros de 1 à 65 535 sans signe ni zéro initial et des sélections de 131 070 numéros avant retrait des doublons. Les sous-commandes, chemins, adresses, exécuteurs, macros, libellés et options ne sont pas admis dans ces formes. Seul le traducteur compose le séparateur interne du lot.
 
 ## Vérification privée
 

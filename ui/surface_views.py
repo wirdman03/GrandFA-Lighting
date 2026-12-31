@@ -109,7 +109,7 @@ class PickerSettings:
                 or self.mode not in PICKER_MODES or self.faders not in ("RGB", "CMY", "HSV")
                 or type(self.constant) is not bool or type(self.linear) is not bool
                 or any(type(n) is not int or not 0 <= n <= high
-                       for n, high in ((self.collection,4), (self.view,2), (self.sort,2)))):
+                       for n, high in ((self.collection,6), (self.view,2), (self.sort,2)))):
             raise ValueError("Réglage du sélecteur de couleurs invalide.")
 
 
@@ -268,6 +268,33 @@ PRESET_HOME = View("Preset", (Pane(1, "bank_dynamic", 0, 0, 12, 3),
                               Pane(2, "selection", 0, 3, 8, 4),
                               Pane(3, "color", 8, 3, 4, 4),
                               Pane(4, "bank_groups", 0, 7, 12, 1)))
+
+
+# Disposition de travail complémentaire, indépendante de la page enregistrée.
+# Les groupes et le sélecteur conservent leurs identifiants de fenêtre.
+PRESET_FAMILIES = View("Preset", (
+    Pane(4, "bank_groups",   0, 0, 8, 1),
+    Pane(5, "bank_color",    0, 1, 8, 2),
+    Pane(1, "bank_dimmer",   0, 3, 8, 1),
+    Pane(6, "bank_position", 0, 4, 8, 1),
+    Pane(7, "bank_gobo",     0, 5, 8, 2),
+    Pane(8, "bank_beam",     0, 7, 8, 1),
+    Pane(3, "color",         8, 0, 4, 5),
+    Pane(2, "selection",     8, 5, 4, 3),
+))
+
+
+def preset_template(panes, target):
+    """Conserver la présentation des panneaux communs, sans inventer de valeurs."""
+    if target not in (PRESET_FAMILIES, PRESET_HOME):
+        raise ValueError("Disposition de presets inconnue.")
+    current = {(p.id, p.kind): p for p in panes}
+    def styled(p):
+        previous = current.get((p.id, p.kind))
+        if previous is None:
+            return p
+        return replace(p, picker=previous.picker, pool=previous.pool)
+    return tuple(styled(p) for p in target.panes)
 
 
 FIXTURE_PRESETS = (Pane(1, "fixture", 0, 0, 12, 4), Pane(2, "bank_groups", 0, 4, 12, 1),
@@ -585,7 +612,8 @@ class SurfaceViews:
             return False
         original = layout(saved.panes)
         return original == layout(self.panes) and original in (
-            PRESET_HOME.panes, PRESET_THREE.panes, PRESET_BANKS.panes, LEGACY_PRESET.panes)
+            PRESET_HOME.panes, PRESET_THREE.panes, PRESET_BANKS.panes, LEGACY_PRESET.panes,
+            PRESET_FAMILIES.panes)
 
     def split_presets(self, *, dynamic=False):
         if not self.can_split_presets():

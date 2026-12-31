@@ -1,21 +1,24 @@
-"""Nuanciers originaux du pupitre. Les triplets décrivent un mélange numérique,
+"""Nuanciers du pupitre. Les triplets décrivent un mélange numérique,
 sans prétendre reproduire le spectre d’un filtre physique.
 """
 from dataclasses import dataclass
 from functools import lru_cache
+import re
 import unicodedata
 
 if __package__:
+    from . import gel_library as gels
     from .surface_paint import BAR, BLACK, DARK, DIM, SELECT, SOFT, WHITE, YELLOW
 else:
+    import gel_library as gels
     from surface_paint import BAR, BLACK, DARK, DIM, SELECT, SOFT, WHITE, YELLOW
 
 
 PREFIX = "color:book:"
 CHIP = PREFIX + "chip:"
-GROUPS = ("Toutes", "Lanterne", "Pastels", "Scène", "Nature")
-VIEWS = ("Big Icons", "List", "Small Icons")
-SORTS = ("None", "Key", "Name")
+GROUPS = ("Toutes", "GrandFA", "Pastels", "Scène", "Nature", "LEE", "Rosco")
+VIEWS = ("Vignettes", "Liste", "Compact")
+SORTS = ("Collection", "Code", "Nom")
 
 
 @lru_cache(maxsize=256)
@@ -30,6 +33,15 @@ class Swatch:
     key: int
     name: str
     color: str
+    reference: str = ""
+
+    @property
+    def code(self):
+        return self.reference or f"{self.key:03d}"
+
+    @property
+    def available(self):
+        return self.reference not in gels.INFO_ONLY
 
     @property
     def rgb(self):
@@ -37,7 +49,11 @@ class Swatch:
 
     @property
     def hint(self):
-        return f"{GROUPS[self.group]} · {self.key:03d} {self.name} · {self.color.upper()}"
+        title = f"{GROUPS[self.group]} · {self.code} {self.name}"
+        if not self.available:
+            return title + " · Filtre physique uniquement"
+        warning = " · Approximation RVB" if self.reference else ""
+        return title + warning + " · " + self.color.upper()
 
 
 # Conserver les numéros lors d’un réordonnancement de la page.
@@ -67,20 +83,72 @@ COLLECTIONS = (
         (310, "Orage", "4d6096"), (305, "Crépuscule", "8835dc"), (316, "Iris", "ab68ff"), (312, "Bruyère", "b74f91"),
     ),
 )
-SWATCHES = tuple(Swatch(i, key, name, "#"+code)
-                 for i, items in enumerate(COLLECTIONS, 1) for key, name, code in items)
+ORIGINALS = tuple(Swatch(i, key, name, "#"+code)
+                  for i, items in enumerate(COLLECTIONS, 1) for key, name, code in items)
+# Stable, non-overlapping keys independent of the order in each catalogue.
+FILTERS = tuple(Swatch(group, base+int(ref[1:]), name, "#"+hexval, ref)
+                for group, base, table in ((5, 1000, gels.LEE), (6, 10000, gels.ROSCO))
+                for ref, name, hexval in table)
+SWATCHES = ORIGINALS + FILTERS
 BY_ID = {s.key: s for s in SWATCHES}
+BY_REF = {s.code: s for s in SWATCHES}
+
+# Les termes usuels en français complètent les noms des références en anglais.
+_TERMS = {
+    "blue": "bleu", "green": "vert verte", "red": "rouge", "purple": "pourpre violet",
+    "pink": "rose", "yellow": "jaune", "amber": "ambre", "straw": "paille", "fire": "feu",
+    "rose": "rose", "grey": "gris", "white": "blanc", "mauve": "violet",
+    "dark": "sombre fonce", "deep": "profond intense", "lavender": "lavande",
+    "primary": "primaire", "warm": "chaud", "cool": "froid", "clear": "transparent",
+    "light": "clair", "steel": "acier", "gold": "or", "salmon": "saumon",
+    "peach": "peche", "sky": "ciel", "full": "complet", "half": "demi 1/2",
+    "quarter": "quart 1/4", "eighth": "huitieme 1/8", "1/2": "demi half",
+    "1/4": "quart quarter", "1/8": "huitieme eighth", "frost": "diffusion",
+    "chocolate": "chocolat", "lilac": "lilas", "flame": "flamme", "moonlight": "lune",
+    "mint": "menthe", "peacock": "paon", "turquoise": "turquoise", "golden": "dore",
+}
+
+
+def _keywords(s):
+    name = folded(s.name).replace("-", " ").replace(".", "")
+    if not s.reference:
+        return name + " " + folded(GROUPS[s.group]) + (" lanterne" if s.group == 1 else "")
+    aliases = "lee filters" if s.group == 5 else ("rosco roscolux" if s.key < 11000 else "rosco cinegel")
+    translations = " ".join(_TERMS.get(w, "") for w in name.replace("(", " ").replace(")", " ").split())
+    abbr = " ".join(word for phrase, word in (("ct blue", "ctb"), ("ct orange", "cto"),
+                                               ("ct straw", "cts")) if phrase in name)
+    return f"{aliases} {name} {translations} {abbr} {s.reference.casefold()}"
+
+
+_SEARCH = {s.key: _keywords(s) for s in SWATCHES}
+_CODE = re.compile(r"\b(lee(?:\s+filters)?|roscolux|rosco|[lr])\s*[-#:]?\s*([0-9]{1,4})\b")
+_HEX = re.compile(r"#?[0-9a-f]{6}")
+
+
+def _reference(match):
+    brand, number = match.groups()
+    return ("l" if brand.startswith("l") else "r") + str(int(number)).zfill(3 if brand.startswith("l") else 2)
 
 
 @lru_cache(maxsize=96)
 def items(group, query, sort):
-    words = folded(query).split()
+    query = _CODE.sub(_reference, folded(query)).replace(".", "").replace("-", " ")
+    words = query.split()
+
     def matches_word(s, word):
-        if word.isdecimal() and len(word) <= 3:
-            return word in f"{s.key:03d}"
+        if word in ("lee", "rosco"):
+            return s.group == (5 if word == "lee" else 6)
+        if _HEX.fullmatch(word):
+            return s.color[1:] == word.lstrip("#")
         if word.startswith("#"):
             return s.color.startswith(word)
-        return word in folded(s.name) or word in folded(GROUPS[s.group]) or word == s.color[1:]
+        if re.fullmatch(r"[lr][0-9]{2,4}", word):
+            return s.code.casefold() == word
+        if word.isdecimal() and len(word) <= 4:
+            if s.reference:
+                return int(word) == int(s.reference[1:]) or word in _SEARCH[s.key].split()
+            return word in s.code
+        return word in _SEARCH[s.key]
 
     matches = [s for s in SWATCHES if (not group or group == s.group)
                and all(matches_word(s, word) for word in words)]
@@ -89,6 +157,45 @@ def items(group, query, sort):
     elif sort == 2:
         matches.sort(key=lambda s: (folded(s.name), s.key))
     return tuple(matches)
+
+
+def gel(text):
+    """Résoudre une référence complète. Jamais de premier résultat approximatif."""
+    raw = text.strip()
+    if (not 1 <= len(raw) <= 96 or not raw.isprintable()
+            or not re.fullmatch(r'[\w# /.,:\-"]+', raw)
+            or not re.fullmatch(r'(?:[^"]|"[^"]+")+', raw)):
+        raise ValueError('Saisir un filtre, par exemple At Gel L106 ou At Gel "Lee Filters" 106.')
+    query = " ".join(folded(raw.replace('"', " ")).split())
+    found = None
+    code = _CODE.fullmatch(query)
+    if code:
+        found = BY_REF.get(_reference(code).upper())
+    elif re.fullmatch(r"[0-9]{1,3}", query):
+        # Sans marque, les numéros sont les numéros historiques de GrandFA.
+        found = BY_REF.get(query.zfill(3))
+    else:
+        collection = next((i for i,g in enumerate(GROUPS[1:], 1)
+                           if query.startswith(folded(g) + " ")), 0)
+        if query.startswith("lee filters "):
+            collection, query = 5, query[12:]
+        elif collection:
+            query = query[len(GROUPS[collection])+1:]
+        if collection and query.isdecimal() and query.isascii() and len(query) <= 4:
+            matches = [s for s in SWATCHES if s.group == collection
+                       and int(s.reference[1:] or s.code) == int(query)]
+        else:
+            matches = [s for s in SWATCHES if (not collection or s.group == collection)
+                       and folded(s.name) == query]
+        if len(matches) > 1:
+            raise ValueError("Plusieurs couleurs portent ce nom. Précise la collection ou le code.")
+        if matches:
+            found = matches[0]
+    if found is None:
+        raise ValueError("Teinte inconnue. Utilise le nom exact ou le code du nuancier, par exemple L106.")
+    if not found.available:
+        raise ValueError("Filtre physique uniquement. Aucune valeur couleur envoyée.")
+    return found
 
 
 class Book:
@@ -103,7 +210,16 @@ class Book:
 
     @property
     def matches(self):
-        return items(self.group, self.query, self.sort)
+        return items(self.scope, self.query, self.sort)
+
+    @property
+    def scope(self):
+        # Un code complet reste joignable même depuis une autre collection.
+        # Effacer la recherche restaure le choix local, enregistré dans la vue.
+        code = _CODE.search(folded(self.query))
+        if code:
+            return 5 if _reference(code).startswith("l") else 6
+        return self.group
 
     @property
     def pages(self):
@@ -132,16 +248,17 @@ class Book:
             self.view = (self.view + 1) % len(VIEWS)
         elif name == "sort":
             self.sort = (self.sort + 1) % len(SORTS)
-        elif name == "group":
-            self.group = (self.group + 1) % len(GROUPS)
-        elif name in {f"group:{i}" for i in range(len(GROUPS))}:
-            self.group = int(name[-1])
+        elif name == "group" or name in {f"group:{i}" for i in range(len(GROUPS))}:
+            group = ((self.scope + 1) % len(GROUPS) if name == "group" else int(name.partition(":")[2]))
+            if _CODE.search(folded(self.query)) and group != self.scope:
+                self.query = ""
+            self.group = group
         else:
             return
         self.page = 0
 
     def lookup(self, key):
-        return next((s for s in self.visible if key == CHIP+str(s.key)), None)
+        return next((s for s in self.visible if s.available and key == CHIP+str(s.key)), None)
 
     def draw(self, p, box, rgb, held):
         a,t,r,b = box
@@ -156,7 +273,7 @@ class Book:
         rail = max(58, min(116*scale, width*.23))
         x = a+rail+2
         room = b-t
-        compact = room < 120*scale
+        compact = room < (24*len(GROUPS)+30)*scale
         if self.view == 1:
             cols, rows = 1, max(1,int(room/(27*scale)))
         else:
@@ -176,10 +293,13 @@ class Book:
             row, col = divmod(i,cols)
             tile = x+col*cw,t+row*ch,x+(col+1)*cw,t+(row+1)*ch
             key = CHIP+str(swatch.key)
-            focused = rgb == swatch.rgb
+            focused = swatch.available and rgb == swatch.rgb
             self._tile(p,tile,swatch,focused,held == key)
-            p.region(key if rgb is not None else PREFIX+"sample:"+str(swatch.key),tile,
-                     swatch.hint+" · RGB ou CMY uniquement, autres canaux inchangés")
+            live = rgb is not None and swatch.available
+            tip = swatch.hint
+            if swatch.available:
+                tip += " · RGB ou CMY uniquement, autres canaux inchangés"
+            p.region(key if live else PREFIX+"sample:"+str(swatch.key),tile,tip)
 
     def _controls(self,p,box):
         a,t,r,b = box
@@ -189,26 +309,27 @@ class Book:
         slot = min(width*.265, 123*s)
         x,y,z = r-clear-2*slot,r-clear-slot,r-clear
         big = slot > 97*s
-        view = VIEWS[self.view] if big else ("Big","List","Small")[self.view]
-        sort = ("Sort by " if big else "") + SORTS[self.sort]
-        p.button((a,t,x,b),PREFIX+"filter", self.query or "Filter",bool(self.query),size=12,
-                 tip="Filtrer par nom, numéro ou code couleur")
-        p.button((x,t,y,b),PREFIX+"view",view,size=12,bg=BAR,tip="View · "+VIEWS[self.view])
-        p.button((y,t,z,b),PREFIX+"sort",sort,size=12,bg=BAR,tip="Sort by · "+SORTS[self.sort])
-        p.button((z,t,r,b),PREFIX+"clear","Clear" if clear >= 36 else "⌫",size=11,
-                 fg=WHITE if self.query else DIM,tip="Clear Filter · Effacer le filtre")
+        view = VIEWS[self.view] if big else ("Grand","Liste","Petit")[self.view]
+        sort = ("Tri · " if big else "") + SORTS[self.sort]
+        prompt = "Nom, marque ou code" if x-a >= 146*s else "Chercher"
+        p.button((a,t,x,b),PREFIX+"filter", self.query or prompt,bool(self.query),size=12,
+                 tip=f"{len(self.matches)} résultats · Nom, fabricant, code ou hexadécimal · L106, R80")
+        p.button((x,t,y,b),PREFIX+"view",view,size=12,bg=BAR,tip="Afficher · "+VIEWS[self.view])
+        p.button((y,t,z,b),PREFIX+"sort",sort,size=12,bg=BAR,tip="Trier par · "+SORTS[self.sort])
+        p.button((z,t,r,b),PREFIX+"clear","Effacer" if clear >= 43*s else "⌫",size=11,
+                 fg=WHITE if self.query else DIM,tip="Effacer le filtre")
 
     def _groups(self,p,box,compact):
         a,t,r,b = box
         nav = min(30*p.scale,(b-t)*.46)
         end = b-nav
         if compact:
-            p.button((a,t,r,end),PREFIX+"group",GROUPS[self.group],True,size=11,
-                     tip="Collection suivante · "+GROUPS[self.group])
+            p.button((a,t,r,end),PREFIX+"group",GROUPS[self.scope],True,size=11,
+                     tip="Collection suivante · "+GROUPS[self.scope])
         else:
             row = (end-t)/len(GROUPS)
             for i,name in enumerate(GROUPS):
-                p.button((a,t+i*row,r,t+(i+1)*row),PREFIX+"group:"+str(i),name,i == self.group,
+                p.button((a,t+i*row,r,t+(i+1)*row),PREFIX+"group:"+str(i),name,i == self.scope,
                          tip="Toutes les couleurs" if not i else "Nuancier · "+name,size=12)
         mid = (a+r)/2
         space = (r-a)*.29 if r-a >= 85 else 0
@@ -226,21 +347,30 @@ class Book:
         scale = p.scale
         edge = WHITE if held else YELLOW if active else None
         p.box(a+1,t+1,r-1,b-1,SELECT if edge else DARK)
+        code = swatch.code
+        ink = SOFT if swatch.available else YELLOW
+        label = swatch.name if swatch.available else "Filtre seul"
         if self.view == 1:
             mid = (t+b)/2
             x = a+min((r-a)*.25,68*scale)
-            p.box(a+4,t+4,x-1,b-4,swatch.color)
-            p.txt(x+4,mid,f"{swatch.key:03d}",SOFT,11,"w",mono=True)
-            p.txt(x+37*scale,mid,swatch.name,WHITE,12,"w",width=r-x-43*scale)
-            if r-x >= 245*scale:
+            p.box(a+4,t+4,x-1,b-4,swatch.color if swatch.available else BAR)
+            keyw = min((r-x)*.62, max(43, 50*scale))
+            p.txt(x+4,mid,code,ink,11,"w",mono=True,width=keyw-6)
+            display_hex = swatch.available and r-x >= 245*scale
+            aside = (74*scale if display_hex else 0) + 6
+            p.txt(x+keyw,mid,label,WHITE,12,"w",width=max(0,r-x-keyw-aside))
+            if display_hex:
                 p.txt(r-8,mid,swatch.color.upper(),SOFT,11,"e",mono=True)
         else:
             foot = min(19*scale,(b-t)*.46) if self.view == 0 else 0
-            p.box(a+3,t+3,r-3,b-foot-3,swatch.color)
+            p.box(a+3,t+3,r-3,b-foot-3,swatch.color if swatch.available else BAR)
             if foot:
-                p.txt((a+r)/2,b-foot/2-1,swatch.name,WHITE,11,width=r-a-5)
-                if b-t-foot > 21:
-                    p.box(a+3,t+3,a+31,t+18,BAR)
-                    p.txt(a+17,t+10,f"{swatch.key:03d}",WHITE,10,mono=True)
+                p.txt((a+r)/2,b-foot/2-1,label,WHITE,11,width=r-a-5)
+                if b-t-foot > 19*scale:
+                    code_w = min(r-a-6,max(28, (len(code)*7+8)*scale))
+                    p.box(a+3,t+3,a+3+code_w,t+3+15*scale,BAR)
+                    p.txt(a+3+code_w/2,t+3+7.5*scale,code,ink,10,mono=True,width=code_w-2)
+            elif not swatch.available:
+                p.txt((a+r)/2,(t+b)/2,"—",YELLOW,11,width=r-a-5)
         if edge:
             p.box(a+1,t+1,r-1,b-1,"",edge,2)

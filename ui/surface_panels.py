@@ -3,7 +3,7 @@
 import math
 
 if __package__:
-    from . import profiles
+    from . import brand, profiles
     from .surface_data import ATTRS, POOLS, sampled, visible_rgb
     from .surface_paint import (
         BLACK,
@@ -25,7 +25,7 @@ if __package__:
         PURPLE,
     )
 else:
-    import profiles
+    import brand, profiles
     from surface_data import ATTRS, POOLS, sampled, visible_rgb
     from surface_paint import (
         BLACK,
@@ -401,8 +401,15 @@ def command_bar(p, v, x, y, r, b, usb_cut=None):
     if not v.rail:
         p.button((x, y, x + h, b), "rail:Hide", "▶", bg=BAR, size=13, tip="Afficher la colonne de commandes")
         x += h
-    p.icon("logo", x + h * 0.5, (b + y) / 2, h * 0.57, YELLOW)
-    p.region("cmd:history", (x, y, x + h, b), "Command Line History · Afficher ou masquer l’historique")
+    # Le bloc de commandes garde ses dimensions quand un bouton de coupure
+    # est présent. Le nom complet n'utilise que la largeur supplémentaire.
+    if (not usb_cut and r-x >= 1230*s and not getattr(v.display.state, "title", False)
+            and brand.draw(p, brand.WORD, x+1.5*h, (y+b)/2, 3*h-2, h-2)):
+        p.region("cmd:history", (x, y, x + 3*h, b), "Command Line History · Afficher ou masquer l’historique")
+        x += 2*h
+    else:
+        p.icon("logo", x + h * 0.5, (b + y) / 2, h * 0.90, YELLOW)
+        p.region("cmd:history", (x, y, x + h, b), "Command Line History · Afficher ou masquer l’historique")
     p.icon("kbd", x + h * 1.45, (b + y) / 2, h * 0.57, YELLOW if v.modal=="typing" else SOFT)
     p.region("cmd:keyboard", (x + h, y, x + 2 * h, b), "Clavier de la ligne de commande")
     label = "Preview" if v.data and v.data.blind else "Blind" if getattr(v.data, "muted", False) else "Local"

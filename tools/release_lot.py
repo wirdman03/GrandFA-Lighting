@@ -31,6 +31,16 @@ ARCHES = ("amd64", "arm64")
 ARTWORK = {
     "ui/grandfa.png": "a5c6ed3cb179aff463f196ebbcf6502bc003fe65f201c73953e044b48a4a5b81",
     "ui/grandfa-icon.png": "b2683befb12f943fab24d1f420e0ca90e36362d0097b4c5924152edb7d618bbf",
+    "ui/grandfa-start.png": "240bdda1ccd2de574dc5d5202b80679a5b88f226ec65668f1a8727b26775f59e",
+    "ui/grandfa-start-1184.png": "ca854000f5cfe739751cba8a542f361de6dd710e339741e184b279f1f1d3c9d2",
+    "ui/grandfa-start-864.png": "611df2bd0e53e8c366d1733d6146b8543eed3d253bbca75deb6eb57d26e58508",
+}
+LOGOS = {"ui/grandfa.png", "ui/grandfa-icon.png"}
+# Captures de la 0.1.0 destinées au README. Elles ne sont pas des ressources
+# nécessaires au lancement et ne sont jamais copiées dans les paquets.
+ILLUSTRATIONS = {
+    "docs/apercus/scene.png": "937ad3c0fb845bc69ad00ac358b46a7bc3cc308cc207f00f60dda59ba24d1242",
+    "docs/apercus/presets.png": "86bb3a53b3b479b56533293d05293862204660e39e4617d5f4efb06943a93e59",
 }
 GDTF_SAMPLE = "examples/atelier-blocs.gdtf"
 GDTF_SHA256 = "e54fca92cf8e849d5fc0c3f7bf171a8e88309700104d499982050b3c2e071fae"
@@ -176,6 +186,9 @@ def source_text_and_sample(files):
         if name in ARTWORK:
             require(hashlib.sha256(body).hexdigest()==ARTWORK[name], "Illustration GrandFA modifiée")
             continue
+        if name in ILLUSTRATIONS:
+            require(hashlib.sha256(body).hexdigest()==ILLUSTRATIONS[name], "Capture GrandFA modifiée")
+            continue
         if name == GDTF_SAMPLE:
             require(hashlib.sha256(body).hexdigest()==GDTF_SHA256, "Exemple GDTF modifié")
             continue
@@ -230,8 +243,13 @@ def snapshot(repo, revision, *, head=False, frozen=False):
 class Source:
     def __init__(self, revision, epoch, version, files, modes):
         self.revision,self.epoch,self.version,self.files,self.modes = revision,epoch,version,files,modes
-        self.grandfa = bool(ARTWORK.keys() & files.keys())
-        require(not self.grandfa or ARTWORK.keys() <= files.keys(), "Illustrations GrandFA incomplètes")
+        self.artwork = ARTWORK.keys() & files.keys()
+        self.grandfa = bool(self.artwork)
+        # Les versions antérieures au nouvel écran livraient seulement les deux logos.
+        expected = ARTWORK.keys() if self.artwork - LOGOS or "ui/desk_welcome.py" in files else (
+            LOGOS if self.grandfa else set()
+        )
+        require(self.artwork == expected, "Illustrations GrandFA incomplètes")
         self.base = f"lanterne-{version}-{revision[:10]}"
         # Read the version rule of this revision without importing its build
         # script. Old frozen lots keep their original names and checksums.
@@ -271,7 +289,7 @@ class Source:
                     values[key] = ast.literal_eval(node.value)
         return ({"ui/"+x+".py" for x in values["UI"]} | {"tools/"+x+".py" for x in values["TOOLS"]}
                 | {"docs/"+x+".md" for x in values["GUIDES"]} | {"examples/"+x+".txt" for x in values["EXAMPLES"]}
-                | (set(ARTWORK) if self.grandfa else set())
+                | self.artwork
                 | ({GDTF_SAMPLE} if GDTF_SAMPLE in self.files else set())
                 | {"LICENSE","ui/startup.py","docs/accueil.md"})
 

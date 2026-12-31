@@ -97,6 +97,19 @@ class Frames:
         return (views.layout(self.panes) == views.PRESET_BANKS.panes
                 and m.can_split_presets() and len(m.targets(2)) == 1)
 
+    def template(self):
+        """Basculer entre les deux modèles sans remplacer une vue personnalisée."""
+        m = self.s.views
+        if (m.workspace != "preset" or m.active != 2 or len(m.targets(2)) != 1
+                or getattr(self.s, "effects_tab", False)):
+            return None
+        panes = views.layout(m.panes)
+        if panes == views.PRESET_HOME.panes:
+            return views.PRESET_FAMILIES
+        if panes == views.PRESET_FAMILIES.panes:
+            return views.PRESET_HOME
+        return None
+
     def state(self):
         m = self.s.views
         return (m.screen, m.active, views.layout(m.panes), m.slots.get(m.active),
@@ -166,6 +179,13 @@ class Frames:
             return True
         if key == "frame:home" and self.offer_home():
             self.apply(views.PRESET_HOME.panes)
+        elif key in ("frame:families", "frame:dynamic"):
+            target = views.PRESET_FAMILIES if key == "frame:families" else views.PRESET_HOME
+            if self.template() is target:
+                # Retrouver aussi les réglages des banques momentanément masquées.
+                previous = next((p for p in reversed(self.undo)
+                                 if views.layout(p) == target.panes), ())
+                self.apply(views.preset_template(previous + self.s.views.panes, target))
         elif key == "frame:save":
             slot = self.s.views.active
             prompt = "Enregistrer cette disposition sur cet écran ?"
@@ -199,7 +219,21 @@ class Frames:
             p.button((r-width,t,r,b),"frame:home","Fenêtres",fg=CYAN,bold=True,size=14,
                      tip="Essayer Dimmer, Selection Grid, Special Dialog et Groups · Annulable")
             r -= width
-        if not (dirty or self.undo or self.redo):
+        target = self.template()
+        history = bool(dirty or self.undo or self.redo)
+        if target and r-x >= (132 if history else 64):
+            family = target is views.PRESET_FAMILIES
+            width = min((r-x)*(.44 if history else .64), max(89, round(130*p.scale)))
+            if not history and r-width-x < 105*p.scale:
+                # Sous le titre compact, pas de demi-mot ni d’icône recouverte.
+                p.box(x,t,r,b,BAR)
+                width = r-x
+            p.button((r-width,t,r,b), "frame:families" if family else "frame:dynamic",
+                     "Familles" if family else "Dynamique", fg=CYAN, bold=True, size=14,
+                     tip=("Voir ensemble groupes, couleurs, intensités, positions, gobos et faisceau"
+                          if family else "Retrouver la banque dynamique et la grande grille de sélection"))
+            r -= width
+        if not history:
             return
         size = min((r-x)*.25,max(28,b-t))
         p.box(x,t,r,b,BAR)

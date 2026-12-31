@@ -4,6 +4,7 @@ from dataclasses import replace
 import time
 
 if __package__:
+    from . import brand, build_info
     from .live_save import SaveConfirmation
     from .surface_display_state import DisplaySettings, DisplayState, SCALES
     from .surface_paint import (
@@ -24,6 +25,7 @@ if __package__:
     )
     from .surface_menu import caption
 else:
+    import brand, build_info
     from live_save import SaveConfirmation
     from surface_display_state import DisplaySettings, DisplayState, SCALES
     from surface_paint import (
@@ -380,8 +382,11 @@ class Display:
             )
             label = menu + 120 * s
             if d.title:
-                label_text = f"GrandFA   0.1.0      {caption(v.desk.directory)}"
-                p.txt(label, head / 2, label_text, SOFT, 13, "w", width=334 * s)
+                stamp = brand.draw(p, brand.WORD, label + 48*s, head / 2, 96*s, head-1)
+                pad = 104*s if stamp else 0
+                prefix = build_info.RELEASE if stamp else build_info.VERSION
+                label_text = f"{prefix}      {caption(v.desk.directory)}"
+                p.txt(label + pad, head / 2, label_text, SOFT, 13, "w", width=334*s - pad)
                 label += 346 * s
             end = w
             if not has_line:

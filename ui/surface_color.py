@@ -4,6 +4,7 @@ from dataclasses import dataclass, replace
 from functools import lru_cache
 import colorsys
 import math
+import re
 import time
 import tkinter as tk
 
@@ -146,7 +147,32 @@ class Read:
     body: str = ""
 
 
+def incompatible_message(snapshot):
+    """Préciser les lacunes visibles sans deviner les canaux des autres pages."""
+    parts = []
+    visible = [row for row in snapshot.fixtures if row.rank]
+    for mode in ("RGB", "CMY"):
+        ids = [row.id for row in visible
+               if (None in row.values[3:6] if mode == "RGB" else
+                   row.mode != "CUSTOM" and not set(mode) <= profiles.parse(row.mode).keys())]
+        if ids:
+            label = ", ".join(f"F{i}" for i in ids[:3])
+            parts.append(f"{mode} incomplet sur {label}" + ("…" if len(ids) > 3 else ""))
+    missing = [row.id for row in visible if None in row.values[3:6]
+               and row.mode != "CUSTOM" and not set("CMY") <= profiles.parse(row.mode).keys()]
+    if missing:
+        names = ", ".join(f"F{i}" for i in missing[:5]) + ("…" if len(missing)>5 else "")
+        return f"Aucun triplet RGB ou CMY sur {names} · Sélection inchangée"
+    if len(visible) < snapshot.selected:
+        parts.append("sélection sur plusieurs pages")
+    return " · ".join(("Aucun triplet RGB ou CMY commun", *parts, "sépare les profils"))
+
+
 def _batch(mode, channels):
+    if mode == "MIX":
+        if len(channels) != 3 or any(type(v) is not int or not 0 <= v <= MAX for v in channels):
+            raise ValueError("Trois composantes RGB attendues.")
+        return "BATCH SET MIX " + " ".join(map(str, channels))
     return "BATCH " + " ; ".join(f"SET {a} {n}" for a, n in zip(mode, channels))
 
 
@@ -380,6 +406,7 @@ class ColorPicker:
     def reset(self):
         self.target = self.pending = self.drag = self.source = self.white = None
         self.system = self.reason = ""
+        self.mixed = self.book_only = False
         self.sample = None
         self.pages = {}
         self.candidates = []
@@ -408,7 +435,7 @@ class ColorPicker:
             self.v.request()
         elif self.pending and now >= self.pending.until:
             self._block("Délai dépassé · Relire", True)
-        elif self.source and self.system == "RGB" and not self.drag:
+        elif self.source and self.system == "RGB" and not self.drag and not self.book_only:
             self._base(self.v.data.programmer[3:6])
             if self.white:
                 self.white.tick(now)
@@ -428,7 +455,13 @@ class ColorPicker:
                 return self._load("RGB")
             if cmy and all(f.mode != "CUSTOM" for f in selected):
                 return self._load("CMY")
-        self.candidates = [mode for mode, possible in (("RGB", rgb), ("CMY", cmy)) if possible]
+        eligible = d.selected > 1 and all(
+            None not in f.values[3:6] or f.mode == "CUSTOM" or set("CMY") <= profiles.parse(f.mode).keys()
+            for f in selected)
+        if eligible and len(selected) == d.selected and all(f.mode != "CUSTOM" for f in selected):
+            return self._load("MIX")
+        self.candidates = [mode for mode, possible in (("RGB", rgb), ("CMY", cmy), ("MIX", eligible))
+                           if possible]
         self._probe()
 
     def _ask(self, read, command):
@@ -442,7 +475,7 @@ class ColorPicker:
 
     def _probe(self):
         if not self.candidates:
-            return self._block("Aucun triplet RGB ou CMY commun")
+            return self._block(incompatible_message(self.v.data))
         # Hors page ou personnalité personnalisée. Le moteur vérifie la
         # compatibilité de toute la sélection sur une copie du spectacle.
         body = _batch(self.candidates[0], (0, 0, 0))
@@ -451,8 +484,20 @@ class ColorPicker:
                   f"ACTIONCHECK {self.target.revision} {tag} {body}")
 
     def _load(self, system):
-        self.system = system
         d = self.v.data
+        self.mixed = system == "MIX"
+        self.book_only = False
+        if self.mixed:
+            first = next((row for row in d.fixtures if row.rank == 1), None)
+            if first is None:
+                # The checked selection is valid but its first mix isn't on this
+                # page. A complete swatch is safe, a relative edit is ambiguous.
+                self.system, self.source, self.book_only = "RGB", WHITE_MIX, True
+                self.reason = "RGB + CMY · Choisir une teinte dans Book"
+                self.v.request()
+                return
+            system = "RGB" if None not in first.values[3:6] else "CMY"
+        self.system = system
         if system == "CMY":
             if d.absolute or d.inactive:
                 self._program(0)
@@ -460,7 +505,8 @@ class ColorPicker:
                 self._base((None, None, None))
         else:
             self._base(d.programmer[3:6])
-            self.white = WhiteFeed(self.v, self.target)
+            if not self.mixed:
+                self.white = WhiteFeed(self.v, self.target)
 
     def _base(self, levels):
         # En aveugle, la sortie directe n'est jamais une valeur de départ.
@@ -547,10 +593,16 @@ class ColorPicker:
                 raise ValueError
             if read.verb == "ACTIONCHECK":
                 body = read.body[6:].encode("ascii").hex().upper()
-                expected = (f"OK ACTIONCHECK #{read.tag} op=BATCH id=0 exists=0 steps=3 "
+                steps = 1 if self.candidates[0] == "MIX" else 3
+                expected = (f"OK ACTIONCHECK #{read.tag} op=BATCH id=0 exists=0 steps={steps} "
                             f"body={body} revision={self.target.revision}")
                 if line == expected:
                     self._load(self.candidates[0])
+                elif steps == 1:
+                    error = re.fullmatch(rf"ERR ACTIONCHECK #{read.tag} action 1 refusée \(F([1-9][0-9]{{0,4}}) sans triplet RGB ni CMY\)", line)
+                    if not error or int(error[1]) > 65535:
+                        raise ValueError
+                    self._block(f"Aucun triplet RGB ou CMY sur F{error[1]} · Sélection inchangée")
                 elif line in (f"ERR ACTIONCHECK #{read.tag} action {i} refusée (attribut absent de la sélection)"
                               for i in range(1, 4)):
                     self.candidates.pop(0)
@@ -611,6 +663,7 @@ class ColorPicker:
 
     def _valid(self):
         return (self.source is not None and self.target is not None
+                and (not self.book_only or self.mode == "Book")
                 and self.target.process is self.v.process and self.target == Target.read(self.v))
 
     def _point(self, color):
@@ -674,8 +727,15 @@ class ColorPicker:
         return True
 
     def _write(self, target, system, channels):
+        if self.mixed:
+            if system not in ("RGB", "CMY"):
+                return
+            if system == "CMY":
+                channels = tuple(MAX - v for v in channels)
+            system = "MIX"
+        body = _batch(system, channels)
         self.reset()
-        self.v.send(f"SURFEDIT {target.revision} {_batch(system, channels)}")
+        self.v.send(f"SURFEDIT {target.revision} {body}")
 
     def press(self, key, area, x, y):
         if not key or not key.startswith("color:"):
@@ -919,22 +979,26 @@ class ColorPicker:
             if valid:
                 target = self.target
                 origin = "Blind" if target.blind else "Direct"
-                prefix = f"{origin} · {self.system} · F{target.first} → {target.selected}"
+                mix = "RGB + CMY" if self.mixed else self.system
+                prefix = f"{origin} · {mix} · F{target.first} → {target.selected}"
                 note = prefix + "   /   " + note
                 if has_white:
                     note += ("   ·   W à régler", "   ·   W actif", "   ·   W inactif")[self.white.active]
                 if target.blind:
                     ink = YELLOW
                 if stop-a >= 452*s:
-                    p.txt(stop-7,b-foot/2,"Mix théorique",DIM,12,"e")
+                    caption = "Approximation" if self.mode == "Book" else "Mix théorique"
+                    p.txt(stop-7,b-foot/2,caption,DIM,12,"e")
             label = note
             if valid and stop-a < 452*s:
-                label = f"{origin} · {self.system} · " + (("Aperçu" if drag.inside else "Annuler")
+                label = f"{origin} · {mix} · " + (("Aperçu" if drag.inside else "Annuler")
                                                          if drag else "Théorique")
             if valid and drag and drag.swatch is not None and drag.inside:
                 item = self.book.lookup(drag.key)
                 if item:
-                    label = f"{origin} · {self.system} · {item.name} · Aperçu"
+                    suffix = "Approximation" if item.reference else "Aperçu"
+                    label = f"{origin} · {mix} · {item.code} · {suffix} · {item.name}"
+                    note = item.hint
             if issue:
                 label = f"{origin} · {issue}" if stop-a >= 265*s else issue
                 if issue == cie.NO_QUALITY and p.face(12).measure(label) > stop-a-13:

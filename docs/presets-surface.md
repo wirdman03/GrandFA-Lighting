@@ -18,6 +18,7 @@ Avec **Copy** ou **Move**, touche une case libre encadrée en turquoise. Si le p
 - Le trait supérieur est turquoise sans sélection, vert si tous les appareils sélectionnés ont les attributs nécessaires, jaune si certains en disposent et grisé si aucun ne convient. Sur un groupe, il décrit la part du groupe sélectionnée. Un compteur cyan sur un preset d’attribut indique le nombre de projecteurs du programmeur actif qui y font référence. Le compteur d’un groupe indique sa taille.
 - Une case vide de la rangée **Dimmer** prépare par exemple `Store Preset 1.7` pour le numéro 7. Vérifie la ligne puis valide avec **Please**. Les presets d’attributs P partagent encore leurs numéros entre familles. La lettre **U** signale une valeur commune utilisable sur les profils compatibles. Les variantes globales par modèle et sélectives par appareil de la console de référence ne sont pas reproduites par cette banque.
 - Touche le titre **Color** pour choisir la source. **Auto** donne la priorité aux palettes additives, dont RGBWA UV, puis aux couleurs RGB, puis aux presets d’un seul attribut. **Palettes**, **RGB** et **Channels** séparent ces trois catalogues. Le repère **W** indique une composante blanche non nulle. **W0** signale une remise à zéro du blanc au rappel. Une couleur RGB seule laisse le blanc en place. Les palettes de l’exemple SHEHDS rappellent explicitement le blanc, y compris à zéro.
+- Le rappel d’un **preset RGB** utilise le mélange adapté à chaque appareil RGB ou CMY. Si la case annonce une compatibilité partielle, le premier appui limite la sélection aux appareils compatibles, sans écrire de couleur. Vérifie le nouveau groupe avant un deuxième appui. **Book** et le bouton **Apply** de l’éditeur de couleurs refusent un mélange incompatible pour toute la sélection.
 - Pour essayer la vue dans le [spectacle SHEHDS](shehds-essais.md), choisis **Group 1**, **Color 1**, puis **Dimmer 3**. Le dimmer est à 10 %. **Dimmer 1** le ramène à zéro. Garde les sorties physiques désarmées pour la répétition.
 
 Lors d’un rappel confirmé, le dessin des cases reste en place pendant la relecture.
@@ -59,6 +60,10 @@ Pour retrouver une teinte par son nom ou son numéro, touche [Book](couleur-surf
 Cette organisation reprend l’accès par le coin supérieur gauche et le réglage de la barre décrits dans le [manuel du Color Picker de grandMA3](https://help.malighting.com/grandMA3/2.5/HTML/operate_color_picker.html). Lanterne conserve son propre nuancier et ses calculs de couleur. Changer la disposition n’applique aucune couleur à la sélection.
 
 ### Retrouver les fenêtres sur une ancienne page Preset
+
+Dans **2 Preset**, le bouton **Familles** répartit les banques en rangées. Groupes, couleurs, intensité, position, gobos et faisceau restent visibles à gauche. Le sélecteur de couleurs et la grille de sélection occupent la droite. **Dynamique** ramène la disposition compacte. Ces raccourcis apparaissent sur les dispositions de départ pour préserver les pages que tu as composées. **↶** et **↷** permettent de comparer les dispositions. **Store View** conserve ton choix.
+
+Les noms de presets comme Triangle, Étoile, Cercle ou Croix donnent un repère visuel sur la case de gobo. Ce dessin sert à retrouver le preset. Pour identifier un motif physique, vérifie la table du projecteur et le mode utilisé.
 
 Si **2 Preset** s’ouvre sur l’ancienne banque pleine page, touche **Fenêtres** à côté de **Edit View**. Tu peux essayer la banque dynamique, **Selection Grid**, **Special Dialog** et **Groups** en conservant ton spectacle. **↶** retrouve l’ancienne disposition, **↷** rétablit l’essai. **Store View** mémorise la disposition choisie.
 

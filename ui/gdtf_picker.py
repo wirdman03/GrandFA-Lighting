@@ -9,7 +9,7 @@ if __package__:
     from .gdtf_links import Inspector
     from .gdtf_linked import LinkedEditor, family
     from .gdtf_compat import controller
-    from .gdtf_program import (Session, proposed_plan, value_choice, select_choice, pair_master, pair_choice,
+    from .gdtf_program import (OPTICS, optical_channels, optical_code, Session, proposed_plan, value_choice, select_choice, pair_master, pair_choice,
                                attach_choice, drop_choice, ids_text, level_page)
     from .gridview import ATTRIBUTES, BG, PANEL, FIELD, INK, DIM, ERROR, GOLD, LIVE, desktop_metrics, number, watch_write
     from .midi_ports import enable
@@ -20,7 +20,7 @@ else:
     from gdtf_links import Inspector
     from gdtf_linked import LinkedEditor, family
     from gdtf_compat import controller
-    from gdtf_program import (Session, proposed_plan, value_choice, select_choice, pair_master, pair_choice,
+    from gdtf_program import (OPTICS, optical_channels, optical_code, Session, proposed_plan, value_choice, select_choice, pair_master, pair_choice,
                               attach_choice, drop_choice, ids_text, level_page)
     from gridview import ATTRIBUTES, BG, PANEL, FIELD, INK, DIM, ERROR, GOLD, LIVE, desktop_metrics, number, watch_write
     from midi_ports import enable
@@ -53,12 +53,102 @@ def interval_name(item):
     return item.label or item.function
 
 
+class OpticalPanel:
+    """Local wheel browser inside the ranges panel. No output or confirmation."""
+    SIZE = 9
+
+    def __init__(self, owner, host, channels):
+        self.owner, self.fixture, self.grid = owner, owner.fixture, owner.session.grid
+        self.channels = tuple(channels.values())
+        self.channel = channels.get(owner.attr.get(), self.channels[0])
+        self.frame = box = tk.Frame(host, bg=PANEL, padx=6, pady=6)
+        box.place(relwidth=1, relheight=1)
+        top = row(box)
+        label(top, "Optiques", INK, 16)
+        self.selector = ttk.Combobox(top, state="readonly", width=16, font=("Helvetica",-14),
+                                    values=tuple(OPTICS[attr] for attr in channels))
+        self.selector.pack(side="left", padx=5)
+        self.selector.current(self.channels.index(self.channel))
+        self.selector.bind("<<ComboboxSelected>>", self.switch)
+        button(top, "Retour", owner.close_optics, "right")
+        line = row(box)
+        self.previous = button(line, "‹", lambda: self.page(self.start-self.SIZE))
+        self.info = label(line, width=1, size=13)
+        self.next = button(line, "›", lambda: self.page(self.start+self.SIZE), "right")
+        self.hint = label(row(box, "bottom"), width=1, height=2, size=13, wraplength=455, color=GOLD)
+        self.body = tk.Frame(box, bg=BG)
+        self.body.pack(expand=True, fill="both", pady=(4,0))
+        for i in range(3):
+            self.body.columnconfigure(i, weight=1, uniform="wheel")
+            self.body.rowconfigure(i, weight=1, uniform="wheelrow")
+        self.page(owner.index if self.channel is owner.channel and owner.index is not None else 0)
+
+    def switch(self, event):
+        index = self.selector.current()
+        if 0 <= index < len(self.channels):
+            self.channel = self.channels[index]
+            self.page(0)
+
+    def page(self, index):
+        ch = self.channel
+        ranges = ch.report.ranges
+        if index < 0 or index >= len(ranges):
+            return
+        self.start = index // self.SIZE * self.SIZE
+        end = min(self.start+self.SIZE, len(ranges))
+        self.info.configure(text=f"ID {self.owner.ident}  ·  {ch.bits} bits  ·  {self.start+1}–{end} / {len(ranges)}")
+        self.hint.configure(text="Choisis une plage pour la revoir avant de préparer la valeur.")
+        enable(self.previous, self.start > 0)
+        enable(self.next, end < len(ranges))
+        for child in self.body.winfo_children():
+            child.destroy()
+        for i in range(self.start, end):
+            part = ranges[i]
+            title = interval_name(part)
+            detail = " · ".join(dict.fromkeys(x for x in
+                (part.wheel, part.function, part.label, title) if x))
+            name = title if len(title)<=17 else title[:16]+"…"
+            bounds = str(part.first) if part.first == part.last else f"{part.first}–{part.last}"
+            cell = tk.Frame(self.body, bg=GOLD if ch is self.owner.channel and i==self.owner.index else "#474752")
+            cell.grid(row=(i-self.start)//3, column=(i-self.start)%3, sticky="nsew", padx=2, pady=2)
+            tile = ttk.Button(cell, text=f"{name}\nDMX {bounds}", width=1, style="Tempo.TButton",
+                              command=lambda n=i, c=ch: self.pick(c,n))
+            tile.pack(expand=True, fill="both", pady=(3,0))
+            if ch is self.owner.channel and i==self.owner.index:
+                tile.state(["selected"])
+            for event in ("<Enter>", "<FocusIn>"):
+                tile.bind(event, lambda _, t=detail: self.hint.configure(text=t[:150]))
+
+    def pick(self, channel, index):
+        v = self.owner
+        if v.closed or v.optics is not self:
+            return
+        if (v.review or v.importing or not v.session.ready or self.fixture is not v.fixture
+                or self.grid is not v.session.grid or not v.session.connected() or channel is not self.channel
+                or v.ids.selection() != (str(v.ident),)
+                or not self.start <= index < self.start+self.SIZE):
+            v.close_optics()
+            v.say("La sélection a changé. Relire le patch.", "warning")
+            return
+        try:
+            code = optical_code(self.fixture,channel,index)
+        except ValueError as exc:
+            v.close_optics()
+            v.say(str(exc), "error")
+            return
+        v.close_optics()
+        v.attr.set(channel.target)
+        v.choose(index=index, code=code)
+        v.say(f"{OPTICS[channel.target]} · DMX {code} · Choix local. Vérifie la sélection et la plage.")
+
+
 class Picker:
     def __init__(self,desk):
         self.desk = desk
         self.session = Session(desk,self.show,self.say)
         self.closed = self.importing = False
         self.review = self.tap = self.fixture = self.channel = self.timer = None
+        self.optics = None
         self.observed = self.ident = self.index = None
         self.keys = ()
         self.page = self.start = 0
@@ -118,6 +208,7 @@ class Picker:
         left,right = [tk.Frame(body,bg=PANEL,padx=9,pady=6) for _ in range(2)]
         left.grid(row=0,column=0,sticky="nsew",padx=(0,4))
         right.grid(row=0,column=1,sticky="nsew",padx=(4,0))
+        self.right = right
         tabs = row(left)
         self.library = button(tabs,"Catalogue",lambda:self.switch(False))
         self.candidate = button(tabs,"Proposition",lambda:self.switch(True))
@@ -150,6 +241,7 @@ class Picker:
         self.linked_button.pack_configure(ipady=1)
         self.address = label(line,width=1,size=13)
         line = row(right)
+        self.optics_button = button(line, "Optiques…", self.open_optics)
         self.range_count = label(line,width=1,size=13)
         self.following = button(line,"›",lambda:self.turn(1),"right")
         self.previous = button(line,"‹",lambda:self.turn(-1),"right")
@@ -176,6 +268,19 @@ class Picker:
         self.master_entry = field(line,self.master_code,7)
         self.master_entry.bind("<Return>",self.search_code)
         self.master_entry.pack_forget()
+
+    def open_optics(self):
+        if (self.closed or self.review or self.importing or self.optics or not self.session.ready
+                or self.ids.selection() != (str(self.ident),)):
+            return
+        channels = optical_channels(self.fixture)
+        if channels:
+            self.optics = OpticalPanel(self, self.right, channels)
+
+    def close_optics(self):
+        if self.optics is not None:
+            old, self.optics = self.optics, None
+            old.frame.destroy()
 
     def open_links(self):
         if self.closed or self.review or (self.linked and self.linked.review):
@@ -272,6 +377,7 @@ class Picker:
                 (self.candidate,ready and s.plan and not self.importing),
                 (self.link,ready and self.importing and self.available),
                 (self.compare,edit and s.grid.points),
+                (self.optics_button,edit and optical_channels(self.fixture)),
                 (self.linked_button,edit and self.linked_group),
                 (self.unlink,edit and self.ident),(self.select,edit and self.fixture),
                 (self.set_value,edit and self.channel and self.ident in s.grid.points
@@ -374,6 +480,7 @@ class Picker:
         self.list_ids(ident)
 
     def wipe(self):
+        self.close_optics()
         self.close_linked()
         self.linked_group = ()
         if self.comparison:
@@ -531,7 +638,7 @@ class Picker:
             return False
         return self.index == found
 
-    def choose(self,event=None):
+    def choose(self,event=None, *, index=0, code=None):
         if not self.fixture or not self.session.ready:
             return
         self.cancel()
@@ -544,7 +651,7 @@ class Picker:
         self.show_master(ch)
         addresses = " + ".join(str(x) for x in ch.addresses)
         self.address.configure(text=f"{ch.bits} bits · U{self.fixture.universe} · {addresses}")
-        self.list_ranges(0)
+        self.list_ranges(index,code)
         self.monitor()
 
     def list_ranges(self,index,code=None):
@@ -739,7 +846,7 @@ class Picker:
         return value_choice(s.store.catalog,s.scene,s.grid,self.ident,self.attr.get(),code)
 
     def prepare(self,op):
-        if self.review or self.closed:
+        if self.review or self.closed or self.optics:
             return
         try:
             choice = self.choice(op)
@@ -784,6 +891,7 @@ class Picker:
         self.controls()
 
     def cancel(self,event=None):
+        self.close_optics()
         self.contact = None
         if self.review and not self.closed:
             self.review = None

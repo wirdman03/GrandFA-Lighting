@@ -1286,6 +1286,16 @@ class Surface:
             self.entry.delete(0, "end")
             self.display.open()
             return "break"
+        if text.upper().split()[:1] == ["STEP"]:
+            try:
+                self.audition.command(text, repeat=repeat is not None)
+            except ValueError as exc:
+                self.reject(str(exc))
+            else:
+                self.history.append(text)
+                self.pos = len(self.history)
+                self.entry.delete(0, "end")
+            return "break"
         if self.align.execute(text,repeat=repeat is not None):
             return "break"
         if self.windows.execute(text):

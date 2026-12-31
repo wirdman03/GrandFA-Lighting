@@ -12,7 +12,7 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 if __package__:
     from . import desk_prompt as simpledialog
-    from . import build_info, profiles, appearance, mapper_rehearsal, port_overview, reattach, render_status
+    from . import build_info, profiles, appearance, desk_chrome, mapper_rehearsal, port_overview, reattach, render_status
     from .desk_view import Readout
     from . import surface_assign_data, surface_cue_number
     from .live_save import LiveSave
@@ -28,6 +28,7 @@ else:
     import profiles
     import reattach
     import appearance
+    import desk_chrome
     import mapper_rehearsal
     import port_overview
     import render_status
@@ -537,10 +538,6 @@ class Desk:
         self.displayed = None
         root.configure(bg=BG, padx=12, pady=6)
         root.title(f"{build_info.PRODUCT}  /  {directory}")
-        if __package__:
-            from . import desk_chrome
-        else:
-            import desk_chrome
         self.diagnostic_frame = desk_chrome.Frame(root, back=self.switch_surface)
         top = row(root, 4)
         self.runtime = label(top, "LOCAL", DIM)
@@ -1670,6 +1667,8 @@ class Desk:
         if self.direct_load.pending:
             self.direct_load.interrupted("Réponses du moteur incomplètes.")
         self.live_save.missed_replies()
+        if index := getattr(self, "recent_saves", None):
+            index.cancel()
 
     def _after_gap(self, running):
         if not self._reply_gap:
@@ -1695,6 +1694,8 @@ class Desk:
                 break
             if lost:
                 self._missed_replies(lost)
+            if index := getattr(self, "recent_saves", None):
+                index.receive(self, msg)
             if getattr(self, "rdm", None) is not None and self.rdm.receive(msg):
                 continue
             if getattr(self, "mcp", None) is not None and self.mcp.control.receive(msg):
@@ -2550,6 +2551,8 @@ class Desk:
             # Only recognized readbacks opt in. This never changes journal entries or edits.
             self.proc.stdin.write(signed_read(surface_cue_number.versioned(line)) + "\n")
             self.proc.stdin.flush()
+            if line.upper() == "SAVE" and (index := getattr(self, "recent_saves", None)):
+                index.sent(self)
         except (OSError, ValueError):
             self.note("ERR Moteur indisponible")
             return False
@@ -2641,7 +2644,7 @@ class Desk:
                                          errors="replace", bufsize=1)
         if handoff is None:
             threading.Thread(target=self.monitor.read, args=(self.proc.stdout,), daemon=True).start()
-        self.root.protocol("WM_DELETE_WINDOW", self.close)
+        desk_chrome.bind_close(self.root, self.close)
         self.refresh()
 
     def _connection_lost(self):
@@ -2896,6 +2899,7 @@ def main(*, nodes=None):
 
 def run_desks(root, engine, directory, nodes=None, *, opening=None, docs=None):
     handoff = None
+    recent_saves = getattr(root, "_grandfa_saves", None)
     while True:
         try:
             desk = Desk(root, directory)
@@ -2911,7 +2915,14 @@ def run_desks(root, engine, directory, nodes=None, *, opening=None, docs=None):
             root.destroy()
             desk = handoff = None
         else:
+            if recent_saves is not None:
+                recent_saves.cancel()
+                desk.recent_saves = recent_saves
             desk.switch_surface()
+            if opening is not None and getattr(getattr(desk, "proc", None), "resumed", None) is True:
+                # Ne jamais substituer un fichier au travail du moteur déjà actif.
+                desk.note("Session retrouvée. Le spectacle en cours est conservé. Vérifie les niveaux et les sorties.")
+                opening = None
             if opening is not None:
                 if __package__:
                     from .show_launch import LoadAtStart

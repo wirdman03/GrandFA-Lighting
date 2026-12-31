@@ -1,4 +1,7 @@
 """Pool tiles drawn from the current show. No inference from live DMX levels."""
+import math
+import unicodedata
+
 if __package__:
     from .surface_views import EFFECTS
     from .surface_data import visible_rgb
@@ -124,6 +127,57 @@ def effect_symbol(p, x, y, rad, tint, mode):
         p.line(x+rad,y+rad*.35,x+rad,y+rad*1.1,color=tint,w=2)
 
 
+# Le nom libre du preset peut annoncer un dessin. Un niveau seul ne donne
+# jamais la forme d'un gobo, ni l'angle réel d'une lyre.
+_GOBO_SAMPLES = {
+    "triangle": "triangle", "étoile": "star", "etoile": "star", "star": "star",
+    "ouvert": "open", "open": "open", "cercle": "ring", "ring": "ring",
+    "carré": "square", "carre": "square", "square": "square",
+    "croix": "cross", "cross": "cross",
+}
+
+
+def gobo_sample(name):
+    label = unicodedata.normalize("NFC", name.strip()).casefold()
+    return _GOBO_SAMPLES.get(label.removeprefix("gobo "))
+
+
+def _gobo(p, cell, x, y, radius, ink, tag):
+    sample = gobo_sample(cell.name)
+    p.circle(x, y, radius, EMPTY, FAINT)
+    stroke = max(1, radius*.105)
+    if sample == "open":
+        p.circle(x, y, radius*.77, ink, ink)
+    elif sample == "ring":
+        p.circle(x, y, radius*.60, "", ink, max(1, radius*.24))
+    elif sample == "cross":
+        for dx, dy in ((0, radius*.68), (radius*.68, 0)):
+            p.line(x-dx, y-dy, x+dx, y+dy, color=ink, w=max(1, radius*.30))
+    elif sample:
+        n = {"triangle": 3, "star": 10, "square": 4}[sample]
+        start = -math.pi/4 if n == 4 else -math.pi/2
+        vertices = []
+        for j in range(n+1):
+            a = start + j*math.tau/n
+            length = radius*(.37 if n == 10 and j%2 else .74)
+            vertices.extend((x+length*math.cos(a), y+length*math.sin(a)))
+        p.line(*vertices, color=ink, w=stroke)
+    elif radius >= 10:
+        p.txt(x, y, (cell.level+128)//257, ink, tag, bold=True, width=radius*1.90)
+    else:
+        p.arc(x, y, radius*.62, 90, -359*cell.level/65535, ink, stroke)
+
+
+def _axis(p, cell, x, y, radius, ink):
+    # Axe du preset seul. Pas de position déduite pour l'autre axe.
+    dx, dy = (radius*.8, 0) if cell.attr == "PAN" else (0, -radius*.8)
+    fraction = 2*cell.level/65535 - 1
+    p.circle(x, y, radius, EMPTY, FAINT)
+    p.line(x-dx, y-dy, x+dx, y+dy, color=SOFT)
+    p.line(x-.19*dy, y+.19*dx, x+.19*dy, y-.19*dx, color=FAINT)
+    p.circle(x+fraction*dx, y+fraction*dy, max(1.7, radius*.19), ink, ink)
+
+
 def tile(p, c, box, selected, n, family, enabled, prefix="pbank:", display="both"):
     x,y,r,b = box
     size = min(r-x,b-y)
@@ -229,6 +283,22 @@ def tile(p, c, box, selected, n, family, enabled, prefix="pbank:", display="both
                 p.txt(sx, sy, white_note, ink_w, font, bold=True)
             if named:
                 p.txt(cx,b-size*.155,c.name,ink,tag,bold=True,width=r-x-5)
+        elif (display != "text" and size >= 40 and c.kind == "P" and not c.relative
+              and c.attr in ("PAN", "TILT", "GOBO", "GOBO2")):
+            symbol = display == "symbol"
+            rad = size*(.30 if symbol else .196)
+            sy = cy+size*(.06 if symbol else -.008)
+            if c.attr in ("PAN", "TILT"):
+                _axis(p, c, cx, sy, rad, CYAN if lit else INACTIVE)
+                label = c.attr.title()+" "+percent(c)
+            else:
+                _gobo(p, c, cx, sy, rad, ink, tag)
+                label = "Gobo 2" if c.attr == "GOBO2" else "Gobo"
+                hint += f"   ·   DMX 8 bits {(c.level+128)//257}"
+                if gobo_sample(c.name):
+                    hint += "   ·   Symbole d’après le nom"
+            if not symbol:
+                p.txt(cx,b-size*.155,c.name or label,ink,tag,bold=True,width=r-x-5)
         elif display == "text" and c.links:
             p.txt(cx,cy,percent(c),ink,font,bold=True,width=r-x-5)
         else:
@@ -261,6 +331,8 @@ def tile(p, c, box, selected, n, family, enabled, prefix="pbank:", display="both
             hint += f"   ·   {c.links} référence(s) dans le programmeur"
         if selected and c.kind != "H":
             hint += f"   ·   {c.compatible}/{selected} compatibles"
+            if c.kind == "C" and 0 < c.compatible < selected:
+                hint += "   ·   Premier appui pour sélectionner les compatibles, sans changer la lumière"
     p.txt(x+pad,y+strip+1,n,ink,tag,"nw",True,width=r-x-2*pad-(12 if c and c.kind in ("P","C") else 0))
     if enabled:
         p.region(f"{prefix}slot:{family}:{n}",box,hint or f"Emplacement {n}   ·   Préparer un enregistrement")

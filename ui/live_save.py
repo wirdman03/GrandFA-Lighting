@@ -351,3 +351,5 @@ class LiveSave:
             note += " Une demande interrompue ne peut pas être confirmée par ce seul relevé."
         self._paint()
         self.desk.note(SaveConfirmation(note, receipt.revision) if confirmed else note)
+        if confirmed and (index := getattr(self.desk, "recent_saves", None)):
+            index.saved(self.desk, self._proc)

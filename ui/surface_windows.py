@@ -944,7 +944,7 @@ class Windows:
                 "displays": "Screen",
                 "output": "Displays",
                 "confirm": "Confirm",
-                "label": ("Book   /   Filter" if self.book_target else
+                "label": ("Nuancier   /   Nom, marque ou code" if self.book_target else
                           "Label   /   "+self.pool_target[2] if self.pool_target and not self.error else "Label"),
             }[mode]
             txt(13, 25, title, BLACK, 19, ww - 86, "w", True)

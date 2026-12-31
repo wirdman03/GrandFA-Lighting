@@ -8,6 +8,10 @@ Le code et les exemples originaux de GrandFA sont distribués sous [licence MIT]
 - [QLC+](https://github.com/mcallegari/qlcplus/tree/b31d589dc2315e2f403fb70417a170fe4d214310/resources/fixtures) fournit des plans de canaux sous [licence Apache 2.0](LICENSES/QLCPlus.txt). Les noms, l’adressage des attributs et les groupes de cellules ont été adaptés à GrandFA. Le [module généré](ui/fixture_qxf_data.py) conserve le texte, les auteurs et les références. Les médias, commandes et valeurs initiales des fichiers QXF restent hors du catalogue.
 - Les profils complémentaires utilisent des affectations DMX documentées. [Détails des sources, des modes et des limites](docs/bibliotheque-projecteurs.md). Aucun manuel constructeur ni catalogue privé de console n’est joint.
 
+## Nuancier
+
+Les références LEE et Rosco viennent des [tables de Luis Manuel Peramato García](https://github.com/PeramatoG/Label-Colors-GMA3/tree/f2c680a85b749dad89f8025e0cc86eace6ebdad5), sous [licence MIT](LICENSES/LabelColors.txt). Le [module du nuancier](ui/gel_library.py) conserve les identifiants des fichiers sources, les corrections de libellés et la licence. Les échantillons numériques donnent une approximation des couleurs.
+
 ## Composants des distributions
 
 Les paquets contiennent les mentions des composants fournis dans `NOTICES.txt`. Pour Mac, elles se trouvent dans `GrandFA.app/Contents/Resources`, pour Windows à côté de `GrandFA.exe`, et pour Linux sous `share/doc/lanterne`. Voir aussi [la construction des notices](tools/build_notices.py). Art-Net™ Designed by and Copyright Artistic Licence Engineering Ltd. Les interfaces et marques citées restent celles de leurs titulaires.

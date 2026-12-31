@@ -1,15 +1,14 @@
 # Mélanger les couleurs sur le pupitre
 
-Sélectionne un ou plusieurs projecteurs avec un triplet commun **RGB** ou
-**CMY**. Ouvre **Color Picker** en mode absolu. La pastille du titre montre
-le mélange RGB proposé. Le bas de la fenêtre indique le mode Direct ou Blind,
-le triplet du projecteur, la première tête et le nombre de destinataires.
+Sélectionne les projecteurs et ouvre **Color Picker** en mode absolu. La pastille du titre montre le mélange proposé. Le bas de la fenêtre indique le mode Direct ou Blind, la première tête et le nombre de destinataires.
+
+Une sélection peut associer des PAR **RGB** et des lyres **CMY**. Le pupitre applique le même mélange numérique aux trois canaux adaptés à chaque appareil. Le gradateur, le blanc et la correction de température de couleur gardent leur réglage. Un appareil dépourvu des deux triplets bloque le geste pour toute la sélection. Le message indique les projecteurs à vérifier quand leurs profils sont connus.
 
 - **CIE** propose un diagramme xy et les réglages de luminosité. Le triangle
   délimite le mélange sRGB théorique. Les zones hachurées ne sont pas des
   cibles programmables. Le [bandeau inférieur](presets-surface.md#utiliser-le-bandeau-inférieur)
   donne accès aux encodeurs.
-- **Book** ouvre les [nuanciers de Lanterne](#choisir-une-couleur-dans-book).
+- **Book** ouvre les [nuanciers de GrandFA](#choisir-une-couleur-dans-book).
 - **Wheel** choisit la teinte par l’angle et la saturation par la distance au
   centre. Sur un panneau large, les trois faders du triplet physique restent
   à droite de la roue.
@@ -33,14 +32,29 @@ Tu peux [mettre Book et CIE côte à côte](presets-surface.md#garder-deux-séle
 
 ## Choisir une couleur dans Book
 
-Dans **2 Preset**, sélectionne les projecteurs puis touche **Book** dans le titre de **Special Dialog**. Le nuancier est également disponible dans **Color Picker**. Il propose 64 teintes numériques propres à Lanterne. Sur un panneau haut, les quatre collections et **Toutes** occupent la colonne de gauche. Sur une rangée courte, touche la collection pour passer à la suivante.
+Dans **2 Preset**, ouvre **Book** en haut de **Special Dialog** ou de **Color Picker**. Les **64 teintes GrandFA** des quatre collections historiques conservent leurs numéros. Les deux autres collections proposent **152 références LEE** et **169 références Rosco**. Ces 385 entrées donnent accès à 382 mélanges, dont certains ont la même valeur. L129, L226 et R3114 décrivent des filtres physiques. Tu peux les rechercher et lire leur nom, sans envoyer de couleur au programmeur.
 
-1. **Filter** ouvre le clavier. Entre par exemple `208`, `electrique` ou `2C47FF` puis **OK**. Les accents et majuscules sont facultatifs. **Clear** retire le filtre dans la collection choisie. Échap abandonne la saisie. La ligne de commande du spectacle est conservée.
+1. Ouvre **Filter** et saisis par exemple `LEE 106`, `R80`, `rouge primaire`, `Poudré` ou `2C47FF`. Confirme avec **OK**. Accents et majuscules sont facultatifs. **Clear** retire le filtre dans la collection choisie. **Échap** abandonne la saisie et conserve la ligne de commande du spectacle.
 2. Le bouton **View** affiche le mode actuel. Touche-le pour alterner entre grandes vignettes, liste et petites vignettes. **Sort by** change l’ordre des couleurs entre l’ordre de la collection, le numéro et le nom. Parcours les pages avec les flèches ou la molette.
-3. Maintiens une teinte pour la prévisualiser. Relâche dans sa case pour l’appliquer ou en dehors pour annuler. Une seule opération modifie les trois valeurs RGB, ou leur complément sur une sélection CMY. **Undo** et **Redo** traitent toute la sélection en une fois.
+3. Maintiens une teinte pour la prévisualiser. Relâche dans sa case pour l’appliquer ou en dehors pour annuler. Sur une sélection **RGB + CMY**, un seul geste agit sur les deux familles. **Undo** et **Redo** traitent toute la sélection ensemble.
 4. Pour le Flat PAR RGBWA UV, le blanc, l’ambre, l’UV et le gradateur gardent leur valeur. Pour conserver le mélange entier, ouvre **Color 4** et utilise [Store Color](presets-surface.md#enregistrer-une-couleur-sur-une-case-libre). Éteins les émetteurs supplémentaires si tu veux enregistrer des zéros pour ces canaux.
 
-Le nuancier n’atteste pas du rendu d’une gélatine commerciale ni d’une calibration du projecteur. Naviguer, filtrer et trier ne change aucune valeur. Le choix d’une case en Direct agit sur le programmeur.
+### Choisir au clavier
+
+| Commande | Couleur |
+| --- | --- |
+| `At Gel 008` | GrandFA · Orange |
+| `At Gel 106` ou `At Gel Pastels 106` | GrandFA · Poudré |
+| `At Gel L106` ou `At Gel "LEE Filters" 106` | LEE · Primary Red |
+| `At Gel Lee 192` | LEE · Flesh Pink |
+| `At Gel Lee Mauve` | LEE · Mauve |
+| `At Gel Rosco 80` | Rosco · Primary Blue |
+
+Le code sans fabricant garde le sens qu’il avait dans GrandFA. Si un nom est ambigu, précise sa collection ou son code. Une entrée ambiguë, inconnue ou sans couleur numérique ne change rien. Les valeurs des filtres sont des approximations à l’écran. L’optique et le spectre d’un appareil peuvent donner un résultat différent sur scène.
+
+### Retrouver une teinte
+
+Dans le pool **Color**, choisis **RGB** pour retrouver les presets à trois composantes. Enregistre une case puis sauvegarde ton spectacle. Tu peux rappeler cette case sur des projecteurs RGB, CMY ou sur un groupe de ces deux familles. Une palette qui mémorise des émetteurs précis, par exemple RGBWA UV, garde ses propres exigences. Une sélection mixte ne propose pas le curseur de blanc séparé.
 
 ## Régler le blanc dédié
 
@@ -73,9 +87,7 @@ Les valeurs du programmeur restent en 16 bits. Le CMY est calculé par
 complément à 65 535 du RGB. La pastille est une simulation théorique. Les
 couches relatives, courbes, dimmers, profils optiques et autres émetteurs
 peuvent changer le rendu réel. Un réglage remplace les trois valeurs absolues,
-y compris leurs éventuels liens. Le sélecteur se verrouille en mode relatif,
-en l’absence de triplet commun ou si une valeur CMY liée ou animée de la
-première tête ne peut pas être résolue.
+y compris leurs éventuels liens. Le sélecteur se verrouille en mode relatif, si un appareil ne possède aucun triplet complet ou si une valeur CMY liée ou animée de la première tête ne peut pas être résolue. Quand le premier appareil d’un groupe mixte est hors page, le nuancier peut encore appliquer une teinte complète après vérification du groupe.
 
 ## Référence et limites
 
@@ -105,7 +117,7 @@ isolée du spectacle. La lecture CMY utilise les pages `PROGRAMMER`. Router
 les réponses vers `receive(line)` avant les autres dialogues. Seuls les
 retours associés à la demande en cours sont consommés. Une demande sans
 réponse expire au bout de huit secondes. Le geste validé émet un unique
-`SURFEDIT <révision> BATCH SET … ; SET … ; SET …` pour le triplet.
+`SURFEDIT <révision> BATCH SET … ; SET … ; SET …` pour un triplet commun, ou `SURFEDIT <révision> BATCH SET MIX <rouge> <vert> <bleu>` pour un groupe mixte. Chaque composante va de 0 à 65 535.
 
 Le blanc utilise les identifiants de lecture partagés avec les encodeurs
 et la réponse `ENCVIEW` du premier projecteur. La sélection complète est

@@ -24,6 +24,13 @@ python3 -B tests/fixture_cells.py
 python3 -B tests/fixture_details.py
 python3 -B tests/fixture_full.py
 python3 -B tests/desk_chrome.py
+python3 -B tests/desktop_quit.py
+python3 -B tests/welcome_recent.py
+python3 -B tests/book_reference.py
+python3 -B tests/preset_families.py
+python3 -B tests/mixed_gestures.py
+python3 -B tests/optical_ranges.py
+cargo test --locked --test color_groups --test universal_presets --test prog_time --test grid_signed
 ```
 
 Le cas `tests/desktop_frames.py` utilise des fenêtres Tk retirées. Les tailles réelles, le passage entre écrans et le rendu des polices restent à vérifier sur chaque système. [Parcours proposé](docs/fenetres-pupitre.md).

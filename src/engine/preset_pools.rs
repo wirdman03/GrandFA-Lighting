@@ -147,8 +147,9 @@ impl Engine {
         }
 
         // Reuse each compatibility count across the entire page. Profile::width
-        // also knows when DIM is virtual. The three RGB attributes must coexist
-        // on one fixture, not merely somewhere in the selection.
+        // also knows when DIM is virtual. Store the count for universal
+        // colours separately: additive palettes still need the exact emitters.
+        let mut mix_count = None;
         let mut profiles = None;
         let mut counts = Map::new();
         let mut compatible = |attrs: &[&'static str]| {
@@ -219,7 +220,12 @@ impl Engine {
                 write!(
                     out,
                     " C@{id}@{r:04X}{g:04X}{b:04X}@{}",
-                    compatible(&["R", "G", "B"])
+                    *mix_count.get_or_insert_with(|| {
+                        self.selection
+                            .iter()
+                            .filter(|&id| Self::can_mix(&self.patch[id].profile))
+                            .count()
+                    })
                 )
                 .unwrap();
                 self.append_pool_name(names, Bank::Color, id, &mut out);

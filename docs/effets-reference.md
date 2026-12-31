@@ -1,6 +1,6 @@
 # Essayer les effets du pupitre
 
-Dans **Backup → Shows → Essais…**, ouvre le [plateau de huit PAR et quatre lyres](accueil.md#ouvrir-le-plateau-dans-preset). Garde les sorties désarmées. Depuis la vue **2 Preset**, ouvre la banque **Effets**. Si elle n’est plus visible, utilise **Add Window** dans une zone libre.
+Dans **Spectacles → Essais…**, ouvre le [plateau de huit PAR et quatre lyres](accueil.md#ouvrir-le-plateau-dans-preset). Garde les sorties désarmées. Depuis la vue **2 Preset**, ouvre la banque **Effets**. Si elle n’est plus visible, utilise **Add Window** dans une zone libre.
 
 ## Essayer les cinq cases du plateau
 

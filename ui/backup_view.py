@@ -1,4 +1,4 @@
-"""Sélecteur Backup du lanceur. Les listes sont locales au dossier choisi."""
+"""Accueil des spectacles. Les raccourcis restent sur cet ordinateur."""
 
 from datetime import datetime, timezone
 from pathlib import Path
@@ -10,11 +10,11 @@ import tkinter as tk
 from tkinter import filedialog
 
 if __package__:
-    from . import build_info, show_catalog, show_launch, show_recent, startup as home
+    from . import brand, build_info, desk_welcome, show_catalog, show_launch, show_recent, startup as home
 else:
-    import build_info, show_catalog, show_launch, show_recent, startup as home
+    import brand, build_info, desk_welcome, show_catalog, show_launch, show_recent, startup as home
 
-BLACK, EVEN, ODD, BLUE = "#000000", "#19191c", "#1e1e22", "#010065"
+BLACK, EVEN, ODD, BLUE = "#060910", "#111a28", "#172234", "#234b71"
 TEXT, MUTED, GOLD = "#dddde5", "#b1b1bb", "#ffdb19"
 KEY, HOT, FACE, EDGE = "#27272e", "#53535e", "#9999ac", "#38383e"
 
@@ -106,42 +106,46 @@ class Key(home.Action):
 
 def setup(home_ui):
     h = home_ui
+    # Ce bandeau contient déjà le titre, le logo et la croix de fermeture.
+    h.win._grandfa_display = True
     h.win.configure(padx=0, pady=0, bg=BLACK)
-    h.win.title(build_info.PRODUCT + "   /   Backup")
-    head = tk.Frame(h.win, bg=FACE)
+    h.win.title(build_info.PRODUCT + "   /   Mes spectacles")
+    head = tk.Frame(h.win, bg=brand.NAVY)
     head.pack(fill="x")
     # Keep the original wordmark at its natural aspect ratio. Only the
     # empty margins are outside this fixed-height strip on small displays.
-    mark = tk.Canvas(head, width=152, height=42, highlightthickness=0, bd=0, bg="#030d1c")
+    mark = tk.Canvas(head, width=152, height=46, highlightthickness=0, bd=0, bg=brand.NIGHT)
     mark.pack(side="left", fill="y")
-    try:
-        mark.art = tk.PhotoImage(master=mark, file=str(Path(__file__).with_name("grandfa.png"))).subsample(11)
-        mark.create_image(76, 21, image=mark.art)
-    except (tk.TclError, OSError):
-        mark.create_text(76, 21, text=build_info.NAME, fill=TEXT, font=home.font(17, True))
-    h.title = home.label(head, "Backup", BLACK, 16, True, width=1)
+    mark.configure(cursor="hand2", takefocus=1)
+    for sequence in ("<ButtonRelease-1>", "<Return>", "<space>"):
+        mark.bind(sequence, lambda _event: desk_welcome.show(h))
+    mark.art = brand.image(mark, brand.WORD, 152, 46)
+    if mark.art:
+        mark.create_image(76, 23, image=mark.art)
+    else:
+        mark.create_text(76, 23, text=build_info.NAME, fill=TEXT, font=home.font(17, True))
+    h.title = home.label(head, "Mes spectacles", brand.LIGHT, 16, True, width=1)
     h.title.pack(side="left", fill="x", expand=True, padx=4)
-    h.context = home.label(head, "", BLACK, 13)
+    h.context = home.label(head, "", MUTED, 13)
     h.context.pack(side="left", padx=7)
-    footer = tk.Frame(h.win, bg=KEY)
+    footer = tk.Frame(h.win, bg=brand.NAVY)
     footer.pack(side="bottom", fill="x")
-    logo = tk.Canvas(footer, width=47, height=47, bg="#030d1c", bd=0, highlightthickness=0)
+    logo = tk.Canvas(footer, width=47, height=47, bg=brand.NIGHT, bd=0, highlightthickness=0)
     logo.pack(side="left", padx=(0, 1))
-    try:
-        logo.art = tk.PhotoImage(master=logo, file=str(Path(__file__).with_name("grandfa-icon.png"))).subsample(27)
+    logo.art = brand.image(logo, brand.LAMP, 47, 47)
+    if logo.art:
         logo.create_image(23, 23, image=logo.art)
-    except (tk.TclError, OSError):
+    else:
         home.icon(logo, "open", 23, 23, TEXT)
-    field = tk.Frame(footer, bg=KEY)
+    field = tk.Frame(footer, bg=brand.NAVY)
     field.pack(side="left", fill="x", expand=True, padx=12)
-    home.label(field, build_info.NAME, TEXT, 14, True).pack(side="left")
-    home.label(field, "[Backup]", GOLD, 14).pack(side="left")
+    home.label(field, "Bêta " + build_info.RELEASE, brand.GOLD, 13, True).pack(side="left")
     h.status = home.label(field, "", MUTED, 13, width=1)
     h.status.pack(side="left", fill="x", expand=True, padx=(13, 4))
     h.nav = {}
     for key, title, symbol, width in (
-        ("open", "Shows", None, 115),
-        ("new", "New Show", None, 123),
+        ("open", "Spectacles", None, 115),
+        ("new", "Nouveau", None, 123),
         ("guest", "Poste invité", "guest", 133),
         ("diagnostic", "Diagnostic", "diagnostic", 136),
         ("guide", "F1   Aide", "guide", 114),
@@ -207,6 +211,7 @@ class Browser:
         )
         self.table.bind("<Configure>", self.paint)
         self.table.bind("<Button-1>", self.press)
+        self.table.bind("<Double-Button-1>", self.double)
         self.table.bind("<B1-Motion>", self.drag)
         self.table.bind("<ButtonRelease-1>", self.release)
         self.table.bind("<FocusOut>", self.blur)
@@ -226,6 +231,8 @@ class Browser:
         self.busy = False
         self.timer = None
         self.order, self.desc = "date", True
+        self.recent_order = None
+        self.last_row_click = self.double_key = None
 
     def select_folder(self):
         h = self.page.h
@@ -248,6 +255,7 @@ class Browser:
         if self.busy or self.page.h.closed:
             return
         self.parent = folder
+        self.chosen = None
         self.busy = True
         self.serial += 1
         self.pressed = None
@@ -303,6 +311,11 @@ class Browser:
             self.rows = show_catalog.visible(
                 replace(self.catalog, entries=records), self.page.query.get(), self.order, self.desc
             )
+        elif self.parent is None:
+            self.rows = self.page.recent.rows(self.page.query.get(), self.recent_order)
+            if self.chosen is None and self.rows and not self.page.query.get():
+                self.chosen = self.rows[0].key
+        self.last_row_click = self.double_key = None
         self.offset = 0
         self.reveal()
         if self.page.h.mode == "open" and not self.page.h.folders["open"]:
@@ -332,6 +345,8 @@ class Browser:
         row = self.selected()
         if h.mode != "open" or h.folders["open"] or h.choosing or h.closed or row is None or self.busy:
             return
+        if self.parent is None:
+            return self.page.recent.open(history=not load)
         try:
             folder = show_catalog.revalidate(self.parent, row, home.Directory.inspect)
             index = show_launch.show_copy.NAMES.index(row.source)
@@ -352,8 +367,12 @@ class Browser:
     def sort(self, key):
         if key not in ("date", "name", "size"):
             return
-        self.desc = not self.desc if self.order == key else key != "name"
-        self.order = key
+        if self.parent is None:
+            old, reverse = self.recent_order or (None, False)
+            self.recent_order = key, not reverse if old == key else key != "name"
+        else:
+            self.desc = not self.desc if self.order == key else key != "name"
+            self.order = key
         self.filter()
 
     def wheel(self, ev):
@@ -370,7 +389,7 @@ class Browser:
     def key(self, ev):
         key = ev.keysym
         if key in ("Return", "KP_Enter"):
-            self.activate()
+            self.activate(load=True)
             return "break"
         if key in ("Home", "End"):
             return self.focus(0 if key == "Home" else len(self.rows) - 1)
@@ -396,7 +415,17 @@ class Browser:
         if 0 <= i < self.steps and self.offset + i < len(self.rows):
             return ("row", self.offset + i)
 
+    def double(self, ev):
+        # Only a second click on the same, still-selected row may open it.
+        self.press(ev)
+        target = self.at(ev.x, ev.y)
+        if (target and target[0] == "row" and self.rows[target[1]].key == self.chosen
+                and self.last_row_click == (self.serial, self.chosen)):
+            self.double_key = self.chosen
+        return "break"
+
     def press(self, ev):
+        self.double_key = None
         self.table.focus_set()
         self.pressed = (self.serial, self.at(ev.x, ev.y), ev.y, self.offset)
         if self.pressed[1] == ("scroll",):
@@ -429,7 +458,12 @@ class Browser:
         serial, target, _, _ = press
         if target and serial == self.serial and target == self.at(ev.x, ev.y):
             if target[0] == "row":
+                launch = self.double_key is not None and self.double_key == self.rows[target[1]].key
                 self.focus(target[1])
+                self.last_row_click = self.serial, self.chosen
+                if launch:
+                    self.double_key = None
+                    self.activate(load=True)
             elif target[0] == "sort":
                 self.sort(target[1])
         return "break"
@@ -473,10 +507,23 @@ class Browser:
             if arrow:
                 c.create_text(r - 12, (y + bottom) / 2, text=arrow, font=home.font(10), fill=TEXT)
 
+        recent = self.parent is None
+        if recent and not self.rows and not self.page.h.folders["open"] and h > 84:
+            pref = self.page.recent.preference
+            empty = not (pref and pref.entries)
+            title = "Retrouver un spectacle" if empty else "Aucun spectacle pour ce filtre"
+            hint = ("Dossier… ouvre un spectacle.\nPour en ajouter plusieurs, choisis Bibliothèque… puis Ajouter aux récents."
+                    if empty else "Efface la recherche ou réactive les types de sauvegarde.")
+            c.create_text(w/2, h*.44, text=title, font=home.font(18, True), fill=TEXT)
+            c.create_text(w/2, h*.44+36, text=hint, justify="center", width=max(1, w-20),
+                          font=home.font(14), fill=MUTED)
+            return
+        current, desc = (self.recent_order or (None, False)) if recent else (self.order, self.desc)
         for i, (title, order) in enumerate(
-            (("Date", "date"), ("Name", "name"), ("Description", ""), ("Size", "size"))
+            (("Enregistré le", "date"), ("Spectacle", "name"), ("Dossier" if recent else "Versions", ""),
+             ("Taille", "size"))
         ):
-            arrow = ("▼" if self.desc else "▲") if order == self.order else ""
+            arrow = ("▼" if desc else "▲") if order == current else ""
             cell(0, i, title, EVEN if i % 2 == 0 else ODD, TEXT, "center", arrow)
         for i, e in enumerate(self.rows[self.offset : self.offset + self.steps]):
             fill = BLUE if e.key == self.chosen else ODD if (i + self.offset) % 2 else EVEN
@@ -484,15 +531,21 @@ class Browser:
                 dt = datetime.fromtimestamp(e.date).strftime("%d.%m.%Y %H:%M")
             except (OSError, ValueError, OverflowError):
                 dt = "—"
-            label = "Show" if e.primary else "Reprise"
+            label = "Manuel" if e.primary else "Reprise"
             detail = f"{label}  ·  {e.count} " + ("version" if e.count == 1 else "versions")
+            if recent:
+                detail = e.path.parent.name or str(e.path.parent)
+                if e.key in self.page.recent.unavailable:
+                    detail = "Indisponible"
+                elif not e.primary:
+                    detail = "Copie  ·  " + detail
             for j, t in enumerate((dt, e.name, detail, home.size_text(e.size))):
                 cell(
                     self.head + i * self.rh,
                     j,
                     t,
                     fill,
-                    GOLD if j == 2 and not e.primary else TEXT,
+                    GOLD if j == 2 and (not e.primary or (recent and e.key in self.page.recent.unavailable)) else TEXT,
                     "center" if j == 0 else "e" if j == 3 else "w",
                 )
         if len(self.rows) > self.steps:
@@ -504,14 +557,14 @@ class Browser:
 
 
 class RecentBar:
-    """Un raccourci distinct de Load, seulement sur l’accueil sans dossier choisi."""
+    """Liste privée sur l’accueil, sans consultation des dossiers avant le choix."""
 
     def __init__(self, page, panel):
         self.page = page
         self.frame = tk.Frame(panel, bg=EVEN)
         self.memory = Key(self.frame, "Mémoriser", self.toggle, 138, style="check")
         self.memory.pack(side="left")
-        self.resume = Key(self.frame, "Reprendre", self.open, 154, symbol="open", primary=True)
+        self.resume = Key(self.frame, "Ouvrir le spectacle", self.open, 199, symbol="open", primary=True)
         self.resume.pack(side="right")
         self.forget = Key(self.frame, "Oublier", lambda: self.toggle(forget=True), 94)
         self.forget.pack(side="right", padx=(0, 4))
@@ -526,76 +579,146 @@ class RecentBar:
         self.read()
 
     def read(self):
-        self.stale = False
+        self.unavailable = set()
         try:
             self.preference = show_recent.Recent.read()
         except (OSError, RuntimeError, ValueError):
             self.preference = None
 
+    @staticmethod
+    def row(plan):
+        """Métadonnées retenues, sans stat ni connexion à un volume absent."""
+        folder, stamp = plan.folder, plan.stamp
+        name = show_recent.FILES[plan.source][1]
+        return show_catalog.Entry(folder.path.name, folder.path, stamp[3] / 1e9, stamp[2], name,
+                                  1, (0, 0), (folder.device, folder.inode), stamp, ())
+
+    def rows(self, query, order):
+        if not self.preference:
+            return ()
+        items = tuple(self.row(p) for p in self.preference.entries
+                      if self.page.accept(show_recent.FILES[p.source][1]))
+        needle = show_catalog._fold(query.strip())
+        matches = tuple(e for e in items if needle in show_catalog._fold(str(e.path)))
+        if order is None:
+            return matches
+        return show_catalog.visible(show_catalog.Catalog(matches, 0, False, 0), "", *order)
+
+    def selected(self):
+        pref, row = self.preference, self.page.browser.selected()
+        if pref and row:
+            return next((p for p in pref.entries if self.row(p) == row), None)
+        return None
+
     def refresh(self):
         pref = self.preference
-        last = pref and pref.last
-        title = "Dernier spectacle"
+        choice = self.selected()
+        count = len(pref.entries) if pref else 0
+        title = "Spectacles récents" + (f"   ·   {count}" if count else "")
         if pref is None:
-            line = "Réglage indisponible. Ouvre ton spectacle avec Dossier…"
-        elif last is None:
-            line = ("Le prochain chargement réussi sera mémorisé sur ce compte." if pref.enabled
-                    else "Active Mémoriser pour garder le chemin sur ce compte.")
+            line = "Liste indisponible. Utilise Dossier… ou Bibliothèque…"
+        elif not pref.enabled:
+            line = "Active Mémoriser pour retrouver tes spectacles ici."
+        elif not count:
+            line = ("Enregistre un spectacle pour le retrouver ici." if pref._raw is None else
+                    "Tes spectacles apparaîtront ici après ouverture ou enregistrement.")
+        elif not choice:
+            line = "Sélectionne un spectacle dans la liste."
         else:
-            label, name = show_recent.FILES[last.source]
-            title = f"Dernier spectacle   ·   {last.folder.path.name}   ·   {label}"
-            line = str(last.folder.path / name)
+            label, name = show_recent.FILES[choice.source]
+            title = f"{choice.folder.path.name}   ·   {label}"
+            line = str(choice.folder.path / name)
         self.caption.configure(text=title)
-        self.path.configure(state="normal", takefocus=int(bool(last)))
+        self.path.configure(state="normal", takefocus=int(bool(choice)))
         self.path.delete(0, "end")
         self.path.insert(0, line)
         self.path.configure(state="readonly")
-        self.path.xview_moveto(1 if last else 0)
-        self.memory.update_state(active=bool(pref and pref.enabled), enabled=pref is not None, down=False)
-        self.forget.update_state(enabled=bool(last), down=False)
-        available = bool(last and not self.stale and self.page.accept(show_recent.FILES[last.source][1]))
-        self.resume.update_state(enabled=available, down=False)
+        self.path.xview_moveto(1 if choice else 0)
+        for button in (self.memory, self.page.new_memory):
+            button.update_state(active=bool(pref and pref.enabled), enabled=pref is not None, down=False)
+        self.page.new_title.configure(text=(
+            "Liste indisponible. Tu peux quand même créer ton spectacle." if pref is None else
+            "Une fois enregistré, ce spectacle apparaîtra dans Mes spectacles." if pref.enabled else
+            "Active Mémoriser pour retrouver ce spectacle après enregistrement."
+        ))
+        self.forget.update_state(enabled=bool(choice), down=False)
+        available = choice is not None and self.row(choice).key not in self.unavailable
+        title = "Choisir la version" if choice and choice.source != "SHOW" else "Ouvrir le spectacle"
+        self.resume.update_state(title=title, enabled=available, down=False)
 
     def active(self):
         h = self.page.h
         return (not h.closed and not h.choosing and h.mode == "open" and not h.folders["open"]
                 and not self.page.browser.parent and not self.page.browser.busy and self.preference is not None)
 
-    def toggle(self, forget=False):
-        if not self.active() or (forget and not self.preference.last):
+    def toggle(self, forget=False, *, creating=False):
+        h = self.page.h
+        if creating:
+            if h.mode != "new" or h.closed or h.choosing or self.preference is None or forget:
+                return
+        elif not self.active() or (forget and self.selected() is None):
             return
+        error = False
         try:
-            self.preference = self.preference.forget() if forget else self.preference.toggle()
-            self.stale = False
-            self.page.ready()
+            self.preference = self.preference.forget(self.selected()) if forget else self.preference.toggle()
+            self.unavailable.clear()
         except (OSError, RuntimeError, ValueError):
             self.preference = None
-            self.page.h.note("Préférence non confirmée. Utilise F5 pour la relire.", home.ERROR)
+            error = True
+        browser = self.page.browser
+        if not browser.parent:
+            browser.chosen = None
+            browser.filter()
         self.refresh()
+        if error:
+            h.note("Réglage non confirmé. Reviens aux spectacles et utilise F5.", home.ERROR)
 
-    def open(self):
+    def add_library(self):
+        h, browser = self.page.h, self.page.browser
+        if (h.closed or h.choosing or h.mode != "open" or h.folders["open"] or not browser.parent
+                or browser.busy or not self.preference or not self.page.index_all.enabled):
+            return
+        count = len(self.preference.entries)
+        try:
+            self.preference = self.preference.add_library(browser.rows)
+        except (OSError, RuntimeError, ValueError):
+            self.page.index_all.update_state(enabled=False)
+            h.note("Liste modifiée ou indisponible. Reviens aux spectacles puis utilise F5.", home.ERROR)
+            return
+        added = len(self.preference.entries) - count
+        self.refresh()
+        self.page.ready()
+        h.note(f"Ajouts aux récents · {added}    Clique sur Retour pour voir la liste.")
+
+    def open(self, *, history=False):
         if not self.active() or not self.resume.enabled:
             return
         h = self.page.h
-        try:
-            plan = self.preference.recall()
-        except (OSError, RuntimeError, ValueError):
-            self.stale = True
-            self.refresh()
-            h.note("Raccourci modifié ou indisponible. Relis avec F5 ou choisis Dossier…", home.ERROR)
+        choice = self.selected()
+        if choice is None:
             return
-        if plan is not None:
+        try:
+            plan = self.preference.recall(choice)
+        except (OSError, RuntimeError, ValueError):
+            self.unavailable.add(self.row(choice).key)
+            self.page.browser.paint()
+            self.page.ready()
+            h.note("Spectacle indisponible. Rebranche le disque et utilise F5 ou choisis Dossier…", home.ERROR)
+            return
+        if plan is not None and not history:
             h.finish("load", plan)
             return
-        last = self.preference.last
-        h.folders["open"] = last.folder
-        h._journal_choice = last.folder, None, None
+        h.folders["open"] = choice.folder
+        h._journal_choice = choice.folder, None, None
         h.show_folder()
         if h.folders["open"] and h.snapshot:
-            h.title.configure(text="Backup   /   " + last.folder.path.name)
-            why = ("La sauvegarde a changé." if last.source == "SHOW"
-                   else "Dernier chargement · " + show_recent.FILES[last.source][0] + ".")
-            h.note(why + " Vérifie la date, sélectionne une version puis touche Load.", home.GOLD)
+            h.title.configure(text="Versions   /   " + choice.folder.path.name)
+            if plan is not None:
+                h.mark(0)
+            else:
+                why = ("La sauvegarde a changé." if choice.source == "SHOW"
+                       else "Dernière ouverture · " + show_recent.FILES[choice.source][0] + ".")
+                h.note(why + " Vérifie la date puis choisis la version à ouvrir.", home.GOLD)
             h.saves.focus_set()
 
 
@@ -609,14 +732,14 @@ class Backup:
         self.named = False
         self.bar = tk.Frame(panel, bg=BLACK)
         self.bar.pack(fill="x", padx=(14, 12), pady=(1, 4))
-        self.back = Key(self.bar, "Back", self.go_back, 94, symbol="back")
+        self.back = Key(self.bar, "Retour", self.go_back, 94, symbol="back")
         self.back.pack(side="left", padx=(0, 12))
         self.space = home.label(self.bar, "", TEXT, 13, width=25)
         self.space.configure(anchor="ne")
         self.space.pack(side="right", fill="y", pady=(2, 0))
         self.tools = tk.Frame(self.bar, bg=BLACK)
         self.tools.pack(side="left", fill="x", expand=True)
-        self.clear = Key(self.tools, "Clear", self.clear_text, 73)
+        self.clear = Key(self.tools, "Effacer", self.clear_text, 73)
         self.clear.pack(side="right")
         self.box = tk.Frame(self.tools, bg=KEY, highlightbackground="#b6b6c2", highlightthickness=2)
         self.box.pack(fill="both", expand=True)
@@ -671,29 +794,24 @@ class Backup:
         h.copy_button = Key(self.bottom, "Dupliquer…", h.open_copy, 136, symbol="copy")
         h.refresh_button = Key(self.bottom, "F5", lambda: h.shortcut("refresh"), 63, symbol="refresh")
         h.start_button = Key(self.bottom, "Ouvrir le pupitre", h.submit, 161)
-        self.load = Key(self.bottom, "Load", self.load_selection, 202, symbol="open", primary=True)
-        self.inspect = Key(self.bottom, "Show History", self.browser.activate, 125)
+        self.load = Key(self.bottom, "Ouvrir le spectacle", self.load_selection, 202, symbol="open", primary=True)
+        self.inspect = Key(self.bottom, "Versions", self.browser.activate, 110)
         self.options = tk.Frame(self.side, bg=BLACK)
         self.tabs = []
-        for i, name in enumerate(("Show Data", "Autosave", "Backup", "Previous Versions")):
+        for i, name in enumerate(("Manuelle", "Automatique", "Secours", "Versions précédentes")):
             btn = Key(self.options, name, lambda j=i: self.toggle(j), 202, style="check")
             btn.pack(fill="x")
             self.tabs.append(btn)
-        self.all = Key(self.options, "Check All", self.check_all, 202)
+        self.all = Key(self.options, "Tout afficher", self.check_all, 202)
         self.all.pack(fill="x", pady=(2, 0))
-        self.fixed = tk.Frame(self.side, bg=BLACK, width=202, height=232)
-        self.fixed.pack_propagate(False)
-        for name in (
-            "Clear Show Data",
-            "Clear Local Settings",
-            "Clear Output Stations",
-            "Clear DMX Protocols",
-        ):
-            label = home.label(self.fixed, "   ✓    " + name, MUTED, 14, width=1)
-            label.configure(bg=KEY, pady=13)
-            label.pack(fill="x", pady=(0, 1))
-        self.new_title = home.label(self.fixed, "Dossier neuf · Hors ligne", MUTED, 13, width=1)
-        self.new_title.pack(fill="x", pady=5)
+        self.index_all = Key(self.options, "Ajouter aux récents", self.recent.add_library, 202)
+        self.index_all.update_state(subtitle="Sur cet ordinateur", enabled=False)
+        self.fixed = tk.Frame(self.side, bg=BLACK)
+        self.new_memory = Key(self.fixed, "Mémoriser", lambda: self.recent.toggle(creating=True),
+                              202, style="check")
+        self.new_memory.pack(fill="x")
+        self.new_title = home.label(self.fixed, "", MUTED, 14, wraplength=178, width=1)
+        self.new_title.pack(fill="x", padx=9, pady=10)
         h.path_title = home.label(self.body, "", TEXT, 14)
         self.path_line = home.field(self.body, h.path, True)
         self.path_line.configure(
@@ -829,8 +947,6 @@ class Backup:
                     self.filtered_out = True
             h.paint_rows()
         else:
-            if not self.browser.parent:
-                self.recent.refresh()
             self.browser.filter()
 
     def next_mark(self, step):
@@ -853,18 +969,7 @@ class Backup:
             return self.stamps[0]
         return None
 
-    def join(self):
-        h = self.h
-        if h.mode != "open" or h.closed or h.choosing or h.folders["open"]:
-            return
-        row = self.browser.selected()
-        if not row or self.browser.busy:
-            return
-        try:
-            folder = show_catalog.revalidate(self.browser.parent, row, home.Directory.inspect)
-            h.finish("show", folder.verify())
-        except (ValueError, RuntimeError, OSError) as exc:
-            h.note(home.error_message(exc), home.ERROR)
+
 
     def load_selection(self):
         h = self.h
@@ -890,14 +995,20 @@ class Backup:
             return
         if direct:
             target = self.current()
-            self.load.update_state(title="Load", subtitle="Charger le spectacle", enabled=bool(target))
+            self.load.update_state(title="Ouvrir le spectacle", subtitle=None, enabled=bool(target))
             return
         row = self.browser.selected()
         browse = row and not row.primary
-        self.load.update_state(enabled=bool(row), title="Load…" if browse else "Load",
-                               subtitle="Choisir un fichier" if browse else "Charger le spectacle")
-        self.inspect.update_state(enabled=bool(row))
-        h.start_button.update_state(enabled=bool(row), command=self.join)
+        recent = self.browser.parent is None
+        if recent:
+            self.recent.refresh()
+        self.load.update_state(enabled=bool(row and not recent),
+                               title="Choisir la version" if browse else "Ouvrir le spectacle", subtitle=None)
+        self.inspect.update_state(enabled=bool(row and (not recent or self.recent.resume.enabled)), down=False)
+        pref = self.recent.preference
+        self.index_all.update_state(enabled=bool(not recent and pref and len(pref.entries) < show_recent.MAX_SHOWS
+                                                 and any(r.primary for r in self.browser.rows)), down=False)
+        h.start_button.update_state(enabled=False)
         self.back.update_state(enabled=bool(self.browser.parent or self.query.get()))
         self.clear.update_state(enabled=bool(self.query.get()))
         lib = self.browser.catalog
@@ -912,7 +1023,14 @@ class Backup:
                 home.GOLD if lib.incomplete else MUTED,
             )
         else:
-            h.note("Pour essayer un PAR sans boîtier, touche Essais… Pour ton spectacle, choisis Dossier…")
+            pref = self.recent.preference
+            if pref and pref.entries:
+                count = len(self.browser.rows)
+                h.note(f"{count} / {len(pref.entries)} récents   ·   Double-clic ou Entrée pour ouvrir. "
+                       "Oublier retire uniquement le raccourci.")
+            else:
+                h.note(("Mémoriser garde les raccourcis sur cet ordinateur. Décoche pour vider la liste."
+                        if pref and pref.enabled else "Choisis Nouveau pour créer un spectacle ou Essais… pour découvrir le pupitre."))
 
     def read_stamps(self):
         h = self.h
@@ -933,15 +1051,16 @@ class Backup:
             self.browser.read(self.browser.parent)
         elif not self.browser.parent:
             self.recent.read()
-            self.recent.refresh()
-            self.ready()
+            self.browser.chosen = self.browser.recent_order = None
+            self.browser.filter()
 
     def show(self):
         h = self.h
         new = h.mode == "new"
         folder = h.folders[h.mode]
         target = folder or (None if new else self.browser.parent)
-        h.title.configure(text="Backup")
+        h.title.configure(text="Nouveau spectacle" if new else "Versions" if folder else
+                          "Bibliothèque" if self.browser.parent else "Mes spectacles")
         h.context.configure(text=build_info.BUILD)
         h.volume.update_state(enabled=True)
         title, free = drive(target.path if target else None)
@@ -954,12 +1073,13 @@ class Backup:
         h.location.xview_moveto(1 if folder else 0)
         h.location.configure(fg=TEXT if folder else MUTED)
         h.pick.update_state(title="Dossier…", enabled=True)
-        h.start_button.update_state(title="New Show" if new else "Rejoindre", subtitle=None if new else "Sans charger",
+        h.start_button.update_state(title="Créer le spectacle" if new else "Ouvrir le pupitre", subtitle=None,
                                     enabled=False, command=h.submit)
         for item in (
             h.location,
             h.name_entry,
             self.recent.frame,
+            self.index_all,
             self.filter,
             h.start_button,
             self.load,
@@ -986,7 +1106,8 @@ class Backup:
             h.name_entry.pack(fill="both", expand=True)
             h.name_entry.selection_range(0, "end")
             h.form.pack(fill="both", expand=True)
-            self.fixed.pack(side="bottom", fill="x")
+            self.recent.refresh()
+            self.fixed.pack(side="top", fill="x")
             h.start_button.update_state(symbol="new")
             h.start_button.configure(width=202)
             h.start_button.pack(side="right")
@@ -998,7 +1119,8 @@ class Backup:
         h.start_button.configure(width=146)
         h.start_button.update_state(symbol=None)
         self.options.pack(side="bottom", fill="x")
-        self.load.pack(side="right")
+        if folder or self.browser.parent:
+            self.load.pack(side="right")
         if folder:
             h.location.pack(fill="both", expand=True)
             try:
@@ -1017,11 +1139,14 @@ class Backup:
                     home.GOLD,
                 )
             elif any(item.size for item in files):
-                h.note("Pour retrouver ton patch, touche Load · Charger le spectacle. Rejoindre ouvre un pupitre vide si le moteur est arrêté.")
+                h.note("Ouvrir le spectacle retrouve ton patch. Si une session est déjà en cours, elle reste prioritaire.")
             else:
-                h.note("Aucun journal disponible. Rejoindre ouvre le dossier sans charger de fichier.")
-            h.start_button.update_state(enabled=True)
-            h.start_button.pack(side="right", padx=(4, 10))
+                h.note("Ce dossier n’a pas de sauvegarde. Le pupitre retrouvera la session locale ou démarrera à vide.")
+            if all(item.date == "Absent" for item in files):
+                self.load.pack_forget()
+                h.start_button.configure(width=202)
+                h.start_button.update_state(enabled=True)
+                h.start_button.pack(side="right", padx=(4, 0))
             if h.engine and any(item.size for item in files):
                 h.copy_button.pack(side="left", padx=(4, 0))
         else:
@@ -1031,14 +1156,13 @@ class Backup:
             self.collection.update_state(enabled=not self.browser.busy)
             h.example_button.pack(side="left", padx=(4, 0))
             if self.browser.parent:
+                self.index_all.pack(fill="x", pady=(3, 0))
                 h.refresh_button.pack(side="left", padx=(4, 0))
                 self.path_line.pack(side="bottom", fill="x", padx=9)
                 self.path_line.xview_moveto(1)
             else:
                 self.recent.frame.pack(before=self.side, fill="x", padx=(14, 13), pady=(0, 5))
-            h.start_button.configure(width=99)
-            h.start_button.pack(side="right", padx=(0, 4))
-            h.start_button.update_state(title="Rejoindre", enabled=False)
+                h.refresh_button.pack(side="left", padx=(4, 0))
             h.paint_rows()
             self.browser.table.pack(fill="both", expand=True)
             self.filters()

@@ -352,7 +352,7 @@ class TeamGuest:
         root.configure(bg=BG, padx=12, pady=10)
         root.geometry("1140x710")
         root.minsize(980, 650)
-        root.protocol("WM_DELETE_WINDOW", self.request_close)
+        desk_chrome.bind_close(root, self.request_close)
         desk_chrome.attach(root)
         root.bind("<Destroy>", self._destroyed, add="+")
         style = ttk.Style(root)

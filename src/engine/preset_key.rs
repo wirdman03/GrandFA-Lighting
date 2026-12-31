@@ -120,10 +120,17 @@ impl Engine {
             "G" => self
                 .pool_palette_attributes(slot)
                 .ok_or("palette additive RGB absente")?,
-            "C" if self.colors.contains_key(&slot) => &["R", "G", "B"],
+            "C" if self.colors.contains_key(&slot) => &[],
             _ => return Err("objet de banque absent".into()),
         };
-        let fits = |fid: &u16| Self::pool_fits(&self.patch[fid].profile, attrs);
+        let fits = |fid: &u16| {
+            let profile = &self.patch[fid].profile;
+            if kind == "C" {
+                Self::can_mix(profile)
+            } else {
+                Self::pool_fits(profile, attrs)
+            }
+        };
         if self.selection.is_empty() {
             return Self::pool_selection(self.patch.keys().copied().filter(fits));
         }

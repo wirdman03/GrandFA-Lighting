@@ -8,6 +8,10 @@ La [barre d'encodeurs grandMA3 2.5](https://help.malighting.com/grandMA3/2.5/HTM
 
 ## Depuis la surface
 
+Dans la ligne de commande, **Step 2** place le curseur sur le deuxième pas. Si l’éditeur Phaser est visible, le pas doit exister dans le brouillon. Termine d’abord tout déplacement ou choix en cours. Hors de l’éditeur, tu peux préparer une position entre 1 et 64.
+
+En lecture normale, ce choix reste local. Si **Single Step** est déjà actif, la même commande déplace le pas figé et peut changer la lumière. **Step Off** rend la main au déroulement automatique et conserve le réglage **Sync**.
+
 Les deux touches à gauche des encodeurs suivent le réglage lu sur le moteur. **Single Step** alterne entre le déroulement automatique et la position choisie. **Sync** active ou désactive une origine temporelle commune pour les prochaines applications libres. Lorsqu’un pas est fixé, les touches de pas et les flèches de l’éditeur de phaser le déplacent aussi. Dessiner ou modifier un brouillon ne l’envoie pas à la scène.
 
 Sur la barre d’encodeurs, **Phaser Steps** ouvre le [réglage de largeur et de transition](pas-ondes.md). À droite, le [sélecteur du pas à éditer](encodeurs-ecran.md#choisir-un-pas-du-phaser) laisse intact le pas figé indiqué par **Held**. **Hold Step…**, un deuxième appui sur **Phaser Steps** ou un appui lorsque Single Step est déjà actif ouvre la grille des 64 positions. Dans la grille, les flèches gauche et droite déplacent le curseur. Entrée alterne entre le pas et la marche automatique. Fermer la grille conserve l’état. **Off**, Suppr dans la grille ou **Relâcher** dans le bandeau rétablissent les deux réglages de l’espace visible. La mention **Direct** sur fond brun en aveugle rappelle les réglages du direct. Revenir en direct pour les libérer. Une commande sans réponse est suivie d’une relecture, sans seconde émission de la commande.

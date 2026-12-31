@@ -4,6 +4,11 @@ import sys
 import tkinter as tk
 from tkinter import font
 
+if __package__:
+    from . import brand
+else:
+    import brand
+
 BLACK, EMPTY, DARK = "#050506", "#101013", "#19191e"
 KEY, BAR, SELECT, LINE = "#27272e", "#36363f", "#565663", "#474752"
 WHITE, SOFT, DIM = "#f2f2f6", "#c7c7cf", "#85858f"
@@ -241,11 +246,9 @@ class Paint:
             path(-10,7,-10,-8,-2,-8,0,-5,9,-5,9,-2)
             path(-10,7,-7,-2,11,-2,8,7,-10,7)
         elif kind == "logo":
-            # Même empreinte et même cible tactile que l’ancienne touche.
-            dot(1, -4, 6.5)
-            dot(-1.5, -3, 2.2, ink)
-            path(-8,-3,-8,2,-5,5,6,5,9,2,9,-3)
-            path(0,5,0,8)
-            rect(-7,8,7,10)
+            if not brand.draw(self, brand.LAMP, x, y, side, side):
+                # Une source sans image conserve un repère neutre et la zone tactile.
+                dot(0, 0, 7)
+                dot(0, 0, 2, ink)
         else:
             self.txt(x,y,kind,ink,size=19,bold=True)

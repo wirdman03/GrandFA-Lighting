@@ -5,13 +5,16 @@ le même gestionnaire que la croix système, y compris en cas de refus.
 """
 from dataclasses import dataclass
 import sys
+import weakref
 import tkinter as tk
 from tkinter import ttk
 
 if __package__:
     from . import appearance as colors
+    from . import brand
 else:
     import appearance as colors
+    import brand
 
 FAMILY = {"darwin": "Helvetica Neue", "win32": "Segoe UI"}.get(sys.platform, "DejaVu Sans")
 HEIGHT = 32
@@ -51,6 +54,57 @@ def request_close(win):
             # Préfixe de commande Tcl enregistré par Tkinter, sans évaluation de texte.
             win.tk.call(*win.tk.splitlist(command))
     return "break"
+
+
+MAC_QUIT = "::tk::mac::Quit"
+
+
+class MacQuit:
+    """Une demande native suit le même chemin que la croix du propriétaire."""
+
+    def __init__(self, root):
+        self.root = root
+        self.current = None
+        self.pending = False
+
+    def own(self, window):
+        self.current = weakref.ref(window)
+
+    def __call__(self):
+        # Sortir de l'événement Apple avant d'ouvrir une éventuelle question.
+        owner = self.current
+        if not self.pending and owner is not None and owner() is not None:
+            self.pending = True
+            try:
+                self.root.after_idle(self.deliver, owner)
+            except tk.TclError:
+                self.pending = False
+        return ""
+
+    def deliver(self, owner):
+        try:
+            window = owner()
+            if window is None or owner is not self.current or not window.winfo_exists():
+                return
+            # Un dialogue modal a déjà la main. Ne jamais arrêter à sa place.
+            if window.tk.call("grab", "current", window._w):
+                return
+            request_close(window)
+        finally:
+            self.pending = False
+
+    def destroy(self, event):
+        if event.widget is self.root:
+            self.current = None
+            self.root.tk.deletecommand(MAC_QUIT)
+
+
+def bind_close(window, callback):
+    """Propriétaire principal seulement, jamais un panneau auxiliaire."""
+    window.protocol(CLOSE, callback)
+    route = getattr(window._root(), "_grandfa_mac_quit", None)
+    if route is not None:
+        route.own(window)
 
 
 def _limits(size, minimum, maximum):
@@ -117,13 +171,15 @@ class Frame:
 
     def _build(self):
         w = self.win
-        self.bar = bar = tk.Frame(w, name="grandfa_header", bg=colors.HOVER,
+        self.bar = bar = tk.Frame(w, name="grandfa_header", bg=brand.NAVY,
                                   height=HEIGHT, bd=0, highlightthickness=0)
         bar.pack_propagate(False)
-        stripe = tk.Frame(bar, height=2, bg=colors.ACCENT)
+        stripe = tk.Frame(bar, height=2, bg=brand.GOLD)
         stripe.pack(side="bottom", fill="x")
-        self.head = tk.Label(bar, text="GrandFA", font=(FAMILY, -13, "bold"), bg=colors.BUTTON,
-                             fg=colors.ACCENT, padx=10, cursor="fleur")
+        art = brand.image(bar, brand.WORD, 100, HEIGHT-2)
+        self.head = tk.Label(bar, image=art, text="" if art else "GrandFA",
+                             font=(FAMILY, -13, "bold"), bg=brand.NIGHT, bd=0,
+                             fg=brand.LIGHT, padx=0 if art else 10, pady=0, cursor="fleur")
         self.head.pack(side="left", fill="y")
         style = ttk.Style(w)
         style.configure("WindowKey.TButton", padding=(4, 0), font=(FAMILY, -17, "bold"),
@@ -140,7 +196,7 @@ class Frame:
             ttk.Button(bar, text="□", style="WindowKey.TButton", command=self.zoom).pack(
                 side="right", fill="y", padx=(1, 0))
         self.name = tk.Label(bar, text="Diagnostic DMX" if self.back else caption(w.title()),
-                             fg=colors.TEXT, bg=colors.HOVER, anchor="w", padx=10,
+                             fg=colors.TEXT, bg=brand.NAVY, anchor="w", padx=10,
                              font=(FAMILY, -15, "bold"), cursor="fleur")
         self.name.pack(side="left", fill="both", expand=True)
         for target in (self.name, self.head, stripe):
@@ -266,3 +322,10 @@ def _on_map(event):
 def install(root):
     if not getattr(root, "_grandfa_binding", None):
         root._grandfa_binding = root.bind_class("Toplevel", "<Map>", _on_map, add="+")
+        if (sys.platform == "darwin" and isinstance(root, tk.Tk)
+                and root.tk.call("tk", "windowingsystem") == "aqua"
+                and not root.tk.call("info", "commands", MAC_QUIT)):
+            route = MacQuit(root)
+            root.tk.createcommand(MAC_QUIT, route)
+            root._grandfa_mac_quit = route
+            root.bind("<Destroy>", route.destroy, add="+")

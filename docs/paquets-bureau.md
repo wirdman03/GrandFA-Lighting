@@ -1,10 +1,10 @@
 # GrandFA sur macOS et Windows
 
-La 0.1.0 est une préversion publique. Les vérifications de qualification sont internes. Vérifier la provenance de l’archive et la somme fournie avec le même lot, puis extraire **tout** le contenu dans un nouveau dossier. La somme détecte une différence avec le relevé. Elle ne garantit pas à elle seule qui a produit le lot. Garder les spectacles et les certificats à l’extérieur du logiciel.
+GrandFA 0.1.1 est une préversion publique. Les vérifications de qualification sont internes. Vérifier la provenance de l’archive et la somme fournie avec le même lot, puis extraire **tout** le contenu dans un nouveau dossier. La somme détecte une différence avec le relevé. Elle ne garantit pas à elle seule qui a produit le lot. Garder les spectacles et les certificats à l’extérieur du logiciel.
 
 Le [contrôle du lot](controle-lot.md) rapproche les deux paquets de bureau, les quatre archives Linux et les sources du même commit avant toute distribution.
 
-Ouvre **GrandFA.app** sur Mac ou **GrandFA.exe** sur Windows. Le nom complet du projet est GrandFader. Certains identifiants techniques et la commande de diagnostic historique conservent le nom Lanterne. Consulte **Backup → Shows** pour identifier la version et sa révision.
+Ouvre **GrandFA.app** sur Mac ou **GrandFA.exe** sur Windows. Le nom complet du projet est GrandFader. Certains identifiants techniques et la commande de diagnostic historique conservent le nom Lanterne. L’écran **Mes spectacles** et le menu du pupitre indiquent la version et sa révision.
 
 ## Ouvrir et contrôler le poste
 
@@ -31,7 +31,13 @@ export B=$(mktemp -d "$TMPDIR/paquets.XXXXXXXX")
 mkdir "$B/source"
 git archive "$REV" | tar -xf - -C "$B/source"
 cd "$B/source"
+# Profil du moteur livré dans la bêta 0.1.1
 export CARGO_INCREMENTAL=0
+export CARGO_BUILD_JOBS=1
+export CARGO_PROFILE_RELEASE_OPT_LEVEL=1
+export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
+export CARGO_PROFILE_RELEASE_DEBUG=0
+export CARGO_PROFILE_RELEASE_LTO=false
 export CARGO_TARGET_DIR="$B/cargo"
 export RUSTFLAGS="--remap-path-prefix=$B=/src --remap-path-prefix=$HOME=/rust -C strip=symbols"
 ~~~

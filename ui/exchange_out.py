@@ -11,6 +11,7 @@ import xml.etree.ElementTree as ET
 from zipfile import ZipFile, ZIP_DEFLATED
 
 if __package__:
+    from .build_info import RELEASE
     from .profiles import BUILTINS, parse
     from .gdtf_cells import (Block, Cell, HeadBlock, PixelBlock, PixelBreak, _check_basis,
                              check_blocks, gdtf_name, position_text)
@@ -21,6 +22,7 @@ if __package__:
         _project_layer, _project_uuid, _project_digest, _PROJECT_START, _PROJECT_END,
     )
 else:
+    from build_info import RELEASE
     from profiles import BUILTINS, parse
     from gdtf_cells import (Block, Cell, HeadBlock, PixelBlock, PixelBreak, _check_basis,
                             check_blocks, gdtf_name, position_text)
@@ -482,7 +484,7 @@ def mvr_bytes(fixtures: Iterable[Fixture]) -> bytes:
     devices = _devices(fixtures, projections)
     default, projected_ids, records = _project_defaults(devices, projections)
     root = ET.Element("GeneralSceneDescription", verMajor="1", verMinor="6",
-                      provider="Lanterne", providerVersion="0.1.0")
+                      provider="Lanterne", providerVersion=RELEASE)
     layers = ET.SubElement(ET.SubElement(root, "Scene"), "Layers")
     used, specs, branches, entries = set(), {}, {}, {}
     for f, blocks, locations in devices:

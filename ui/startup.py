@@ -18,11 +18,11 @@ from typing import NamedTuple
 import unicodedata
 
 if __package__:
-    from . import par_example, plateau_example
+    from . import desk_chrome, par_example, plateau_example
     from .surface_paint import BAR, SELECT, KEY, YELLOW, FAMILY, MONO
     from .gridview import BG, PANEL, INK, DIM, LIVE, GOLD, ERROR, FIELD, EDGE, desktop_metrics, watch_write
 else:
-    import par_example, plateau_example
+    import desk_chrome, par_example, plateau_example
     from surface_paint import BAR, SELECT, KEY, YELLOW, FAMILY, MONO
     from gridview import BG, PANEL, INK, DIM, LIVE, GOLD, ERROR, FIELD, EDGE, desktop_metrics, watch_write
 
@@ -725,7 +725,7 @@ def _prepare_generated(engine, parent, name, model):
             if _small(created.verify()/"show.journal", len(saved)) != saved:
                 raise ValueError
         except (OSError, ValueError, RuntimeError):
-            raise ValueError("Dossier créé, journal non confirmé. Vérifie le dossier dans Shows.") from None
+            raise ValueError("Dossier créé, journal non confirmé. Vérifie le dossier dans Spectacles.") from None
         return created, saved
 
 
@@ -1082,7 +1082,7 @@ class Prisme:
             self.open.update_state(title="Charger l’essai")
         else:
             h.title.configure(text="Prisme · Essai enregistré")
-            h.intro.configure(text="Journal vérifié, 20 étapes. Le pupitre s’ouvre sans charger le spectacle. "
+            h.intro.configure(text="Journal vérifié, 20 étapes. Tu chargeras Prisme depuis le pupitre. "
                                    "Pour cet exercice, laisse les sorties désactivées.")
             steps = self.prisme_steps
             self.open.update_state(title="Ouvrir le pupitre")
@@ -1101,7 +1101,7 @@ class Prisme:
             self.saved.xview_moveto(1)
             self.another.pack(side="right")
             self.open.pack(side="left", padx=10)
-            self.note("Pour reprendre plus tard, ouvre Shows, choisis ce dossier puis show.journal et Load. "
+            self.note("Pour reprendre, choisis ce dossier dans Spectacles, puis show.journal et Ouvrir le spectacle. "
                       "Détacher laisse le moteur en marche.", LIVE)
             return
         for channels, action in self.templates.items():
@@ -1527,7 +1527,7 @@ class Startup(GuideReader):
         width, height = max(914, min(1280, sw-40)), max(598, min(810, sh-84))
         self.win.geometry(f"{width}x{height}+{max(0, (sw-width)//2)}+{max(0, (sh-height)//2-12)}")
         self.win.minsize(914, 598)
-        self.win.protocol("WM_DELETE_WINDOW", self.close)
+        desk_chrome.bind_close(self.win, self.close)
         self.win.bind("<Escape>", self.escape)
         self.win.bind("<Destroy>", self.destroyed, add="+")
         self.path = tk.StringVar(self.win)
@@ -1614,12 +1614,12 @@ class Startup(GuideReader):
             note = "Sélectionne une ligne pour consulter les options de reprise."
         elif self.snapshot[i].size:
             note = (
-                "Charger le spectacle avec Load. Les modifications en mémoire d’un moteur actif sont préservées.",
-                "Charger la version précédente dans un nouveau moteur avec Load.",
-                "Charger la sauvegarde automatique avec Load.",
-                "Charger la version automatique précédente avec Load.",
-                "Charger la copie de secours avec Load.",
-                "Charger la version de secours précédente avec Load.",
+                "Sauvegarde manuelle. Si le pupitre est déjà actif, son état en mémoire sera conservé.",
+                "Version manuelle précédente. Vérifie la date avant de l’ouvrir.",
+                "Sauvegarde automatique. Vérifie la date avant de l’ouvrir.",
+                "Version automatique précédente. Vérifie la date avant de l’ouvrir.",
+                "Copie de secours. Vérifie la date avant de l’ouvrir.",
+                "Version de secours précédente. Vérifie la date avant de l’ouvrir.",
             )[i]
         else:
             note = "Cette version est indisponible. Vérifie le dossier ou choisis une autre ligne."
@@ -1807,6 +1807,12 @@ class Startup(GuideReader):
                 result = folder.create(name)
             else:
                 result = folder.verify()
+                # La commande pour un dossier vide ne doit pas ignorer un
+                # spectacle enregistré entre l’affichage et le clic.
+                if any(item.date != "Absent" for item in inventory(folder)):
+                    self.show_folder()
+                    self.note("Choisis la sauvegarde à ouvrir.", GOLD)
+                    return
         except FileExistsError as exc:
             self.note(error_message(exc), ERROR)
             self.name_entry.focus_set()
@@ -1908,9 +1914,19 @@ class Startup(GuideReader):
 
 def select(root, docs: Path, engine=None):
     """Attendre uniquement cette fenêtre. La racine appartient au lanceur."""
+    if __package__:
+        from . import desk_welcome
+    else:
+        import desk_welcome
     welcome = Startup(root, docs, engine)
+    desk_welcome.show(welcome, automatic=True)
     root.wait_window(welcome.win)
     result = welcome.result
+    if __package__:
+        from . import show_recent
+    else:
+        import show_recent
+    root._grandfa_saves = show_recent.SaveIndex.for_result(welcome.backup.recent.preference, result)
     # Les boutons et le contrôleur se référencent. Rendre leurs références
     # à Tcl ici, tant que la racine appartient encore au fil de l’interface.
     del welcome

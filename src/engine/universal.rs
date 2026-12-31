@@ -5,7 +5,28 @@ use std::fmt::Write;
 
 const PAGE: u16 = 720;
 const RGB: [&str; 3] = ["R", "G", "B"];
+const CMY: [&str; 3] = ["C", "M", "Y"];
 type Color = [u16; 3];
+
+#[derive(Clone, Copy)]
+struct MixTarget {
+    id: u16,
+    additive: bool,
+}
+
+impl MixTarget {
+    fn keys(self, rgb: Color) -> impl Iterator<Item = (Key, Value)> {
+        let (attrs, values) = if self.additive {
+            (RGB, rgb)
+        } else {
+            (CMY, rgb.map(|v| u16::MAX - v))
+        };
+        attrs
+            .into_iter()
+            .zip(values)
+            .map(move |(attr, v)| ((self.id, attr), Value::Level(v)))
+    }
+}
 
 fn decimal<T: std::str::FromStr>(word: &str) -> Option<T> {
     if word.len() > 20
@@ -216,7 +237,7 @@ pub struct ColorLayer {
     color: Color,
     blind: bool,
     muted: bool,
-    selection: Vec<u16>,
+    targets: Vec<MixTarget>,
     programmer: programmer::Layer<Value>,
     fades: Option<program_fades::Lane>,
 }
@@ -322,22 +343,57 @@ impl Engine {
         Ok(())
     }
 
-    fn apply_color(&mut self, rgb: Color, now: u64) -> Result<()> {
+    pub(super) fn can_mix(profile: &crate::profiles::Profile) -> bool {
+        Self::pool_fits(profile, &RGB) || Self::pool_fits(profile, &CMY)
+    }
+
+    /// Resolve every channel before writing. Prefer a common RGB or CMY
+    /// system on hybrids. A custom fixture must supply a complete triplet.
+    fn mix_targets(&self) -> Result<Vec<MixTarget>> {
         if self.selection.is_empty() {
             return Err("sélection vide".into());
         }
+        let mut targets = Vec::with_capacity(self.selection.len());
+        let mut all_rgb = true;
+        let mut all_cmy = true;
         for &id in &self.selection {
             let profile = &self.patch[&id].profile;
-            if let Some(attr) = RGB.iter().find(|a| profile.width(a).is_none()) {
-                return Err(format!("projecteur {id}, attribut {attr} absent"));
+            let missing = RGB.iter().find(|attr| profile.width(attr).is_none());
+            let subtractive = CMY.iter().all(|attr| profile.width(attr).is_some());
+            if let Some(attr) = missing {
+                if !subtractive {
+                    return Err(format!(
+                        "projecteur {id}, attribut {attr} absent et CMY incomplet"
+                    ));
+                }
+                all_rgb = false;
+            }
+            all_cmy &= subtractive;
+            targets.push(MixTarget {
+                id,
+                additive: missing.is_none(),
+            });
+        }
+        if !all_rgb && all_cmy {
+            for target in &mut targets {
+                target.additive = false;
             }
         }
-        for index in 0..self.selection.len() {
-            let id = self.selection[index];
-            for (attr, value) in RGB.into_iter().zip(rgb) {
-                self.write_absolute((id, attr), Value::Level(value), now);
+        Ok(targets)
+    }
+
+    fn write_color(&mut self, targets: &[MixTarget], rgb: Color, now: u64) {
+        for target in targets {
+            for (key, value) in target.keys(rgb) {
+                self.write_absolute(key, value, now);
             }
         }
+    }
+
+    /// Shared by a Book gesture, At Gel and a stored colour recall.
+    pub(super) fn set_mixed_color(&mut self, rgb: Color, now: u64) -> Result<()> {
+        let targets = self.mix_targets()?;
+        self.write_color(&targets, rgb, now);
         Ok(())
     }
 
@@ -359,13 +415,14 @@ impl Engine {
             return Err("grand rappel de couleur attendu".into());
         }
         let color = *self.colors.get(&edit.first).ok_or("couleur absente")?;
-        self.apply_color(color, 0)?;
+        let targets = self.mix_targets()?;
+        self.write_color(&targets, color, 0);
         Ok(ColorLayer {
             first: edit.first,
             color,
             blind: self.blind,
             muted: self.program_muted,
-            selection: self.selection,
+            targets,
             fades: timed.then(|| program_fades::Lane::prepare(&self.programmer)),
             programmer: self.programmer,
         })
@@ -393,7 +450,11 @@ impl Engine {
                 || current != Some(stage.color)
                 || self.blind != stage.blind
                 || self.program_muted != stage.muted
-                || self.selection != stage.selection
+                || stage
+                    .targets
+                    .iter()
+                    .map(|t| t.id)
+                    .ne(self.selection.iter().copied())
             {
                 return Err("sélection ou couleur modifiée, reprendre le rappel".into());
             }
@@ -402,16 +463,13 @@ impl Engine {
                     .fades
                     .as_mut()
                     .ok_or("Prog Time activé, reprendre le rappel")?;
-                let keys = stage.selection.iter().flat_map(|&id| {
-                    RGB.into_iter()
-                        .zip(stage.color)
-                        .map(move |(attr, value)| ((id, attr), Value::Level(value)))
-                });
+                let color = stage.color;
+                let keys = stage.targets.iter().flat_map(|t| t.keys(color));
                 self.install_color_fades(fades, keys, now)?;
             } else if !self.blind && !self.program_moves.absolute_empty() {
-                for &id in &stage.selection {
-                    for attr in RGB {
-                        self.program_moves.clear_key((id, attr), false);
+                for t in &stage.targets {
+                    for (key, _) in t.keys(stage.color) {
+                        self.program_moves.clear_key(key, false);
                     }
                 }
             }
@@ -420,7 +478,9 @@ impl Engine {
         }
         match edit.action {
             Action::Generate(g) => return self.generate(id, g),
-            Action::Apply => return self.apply_color(current.ok_or("couleur absente")?, now),
+            Action::Apply => {
+                return self.set_mixed_color(current.ok_or("couleur absente")?, now)
+            }
             Action::Store(rgb) => {
                 if current.is_some() {
                     return Err(format!("couleur {id} déjà occupée"));

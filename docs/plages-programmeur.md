@@ -11,6 +11,14 @@ Dans **Projecteurs** ou **Programmeur**, choisir **Plages GDTF…**. Le panneau 
 
 Un profil simple sans nom de mode dans le patch peut être associé après contrôle de l’ID, des adresses et du plan de canaux. L’identité de deux fichiers différents avec le même patch reste indiscernable dans le moteur. Après un changement de fichier, refaire l’association même si les adresses semblent correctes. Archiver la préférence locale séparément du journal si elle doit suivre le spectacle. Les opérations du catalogue sont indépendantes des annulations du moteur.
 
+## Retrouver un gobo et arrêter sa rotation
+
+1. Dans **Catalogue**, choisis l’appareil associé, puis **Optiques…**. Choisis la roue dans la liste. Chaque case donne le nom indiqué dans le profil et les bornes DMX. Survole la case pour distinguer deux fonctions utilisant le même motif, par exemple un gobo fixe et sa version tremblée.
+2. Choisis une case. GrandFA affiche le milieu de cette plage dans le tableau. Vérifie l’appareil, la sélection et la fonction. **Retour** ou Échap ferme les cases sans rien choisir.
+3. Pour transmettre ce réglage au programmeur, utilise **Préparer la valeur…**, puis **Confirmer**. Pour arrêter la rotation, ouvre la roue **Rotation gobo 1** ou **Rotation gobo 2** et choisis la plage d’arrêt indiquée par le fabricant. Sa valeur dépend du mode.
+
+Les boutons s’adaptent aux plages disponibles pour les gobos, leurs rotations, le prisme, l’iris, le frost, le focus et le zoom. Un canal continu sans position de roue se règle dans le tableau. Les canaux conditionnels et leurs maîtres restent dans l’éditeur de canaux liés. GrandFA ne déduit aucun arrêt à partir d’un numéro DMX arbitraire.
+
 ## Préparer une valeur
 
 - Dans **Catalogue**, saisir l’ID puis **Voir**. Pour remplacer la sélection et sa grille par cet ID, employer **Sélection…** puis **Confirmer**. Pour régler plusieurs appareils, sélectionner les ID dans le programmeur et utiliser **Relire le patch**. Le mode direct ou aveugle, la révision et l’ordre des premiers ID figurent en tête.

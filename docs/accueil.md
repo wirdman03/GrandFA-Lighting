@@ -1,18 +1,32 @@
 # Bienvenue dans GrandFA
 
-L’accueil apparaît au lancement du pupitre sans dossier indiqué. Avec les sources, ouvre `python3 -B ui/console.py` depuis la racine de GrandFA après compilation du moteur. Sous Windows, tu peux utiliser `py -3 -B ui/console.py`. Si tu indiques un dossier à la suite de la commande, le lanceur va directement au pupitre.
+Au lancement, le pupitre illustré montre les vues Scène et Preset de GrandFA. Clique sur l’image ou appuie sur une touche pour passer directement à **Mes spectacles**. Sinon, la liste apparaît après un peu plus de deux secondes. Clique sur le logo pour revoir l’image.
+
+## Rouvrir un spectacle
+
+1. Dans **Spectacles**, choisis ton spectacle dans la liste. Tu peux chercher son nom ou son dossier.
+2. Appuie sur **Entrée**, double-clique sur la ligne ou clique sur **Ouvrir le spectacle**.
+3. Si la sauvegarde a changé, GrandFA affiche les **Versions**. Vérifie la date et choisis celle que tu veux ouvrir. Si le disque manque, reconnecte-le et appuie sur **F5**.
+
+**Un spectacle plus ancien manque dans la liste ?** Choisis **Bibliothèque…**, indique le dossier qui contient tes spectacles, puis clique sur **Ajouter aux récents**. La commande ajoute les sauvegardes manuelles affichées sans remplacer les raccourcis déjà mémorisés. Clique sur **Retour** pour les voir. Pour un seul spectacle, **Dossier…** suffit.
+
+La liste reste sur cet ordinateur, dans ta session macOS, Windows ou Linux. Tu peux utiliser GrandFA sans t’inscrire ni te connecter. Si plusieurs personnes utilisent des sessions différentes sur le même ordinateur, chacune retrouve sa propre liste.
+
+**Mémoriser** est coché par défaut au premier démarrage. Après une sauvegarde manuelle confirmée depuis ce pupitre, le spectacle remonte dans la liste. Si tu avais désactivé cette option, ton choix est conservé. La liste contient jusqu’à 50 raccourcis, dans la limite de 16 Kio. **Oublier** retire le raccourci choisi. Décocher **Mémoriser** vide la liste. Dans les deux cas, les fichiers restent dans leur dossier.
+
+Le lancement depuis les sources se fait avec `python3 -B ui/console.py` depuis la racine du projet après compilation du moteur. Sous Windows, utilise `py -3 -B ui/console.py`. Si tu indiques un dossier dans la commande, le lanceur va directement au pupitre.
 
 ## Identifier la version ouverte
 
-Dans une distribution, **Backup → Shows** et le **Menu** identifient la version du pupitre. Pour un retour de bêta, note aussi les sept premiers caractères de la révision.
+L’accueil affiche le numéro de version. Le menu du pupitre indique aussi les premiers caractères de la révision. Relève-les quand tu signales un problème.
 
 ## Retrouver un spectacle Lanterne
 
-GrandFA est le nouveau nom du pupitre. Garde tes dossiers en place. Dans **Backup → Shows**, choisis le dossier du spectacle existant et vérifie la version voulue avant de la charger. Tes vues, ta bibliothèque personnelle et tes raccourcis conservent leurs emplacements. Les mentions techniques de Lanterne restent attendues dans les fichiers des spectacles, les commandes et les échanges entre logiciels.
+GrandFA est le nouveau nom du pupitre. Garde tes dossiers en place. Dans **Spectacles**, choisis le dossier du spectacle existant et vérifie la version voulue avant de la charger. Tes vues, ta bibliothèque personnelle et tes raccourcis conservent leurs emplacements. Les mentions techniques de Lanterne restent attendues dans les fichiers des spectacles, les commandes et les échanges entre logiciels.
 
 ## Découvrir le pupitre hors ligne
 
-Depuis **Backup → Shows**, touche **Essais…**. Si un dossier est déjà sélectionné, retrouve le bouton dans **New Show**. Laisse les sorties USB et réseau désarmées.
+Depuis **Spectacles**, touche **Essais…**. Si un dossier est déjà sélectionné, retrouve le bouton dans **Nouveau**. Laisse les sorties USB et réseau désarmées.
 
 ### Ouvrir le plateau dans Preset
 
@@ -34,35 +48,35 @@ séquences, voir leur fusion et rouvrir le spectacle.
 
 ## Créer un spectacle
 
-1. Ouvre **New Show**, puis choisis le dossier parent avec **Dossier…**.
+1. Ouvre **Nouveau**, puis choisis le dossier parent avec **Dossier…**.
 2. Le champ propose un nom daté en UTC. Remplace-le si tu veux et vérifie le chemin affiché. Les espaces intérieurs et les accents sont acceptés. Utilise un nom unique, sans séparateur, caractère de contrôle, espace aux extrémités ou point final. Les noms réservés sur Windows sont refusés. La limite est de 255 octets en UTF-8, parfois moins selon le volume.
-3. Confirme avec **New Show** en bas à droite. Si le nom est déjà pris, rien n’est remplacé. Les quatre indications à droite rappellent qu’un nouveau dossier part vide et hors ligne. Aucun réglage de sortie du spectacle précédent n’est repris.
+3. Confirme avec **Créer le spectacle** en bas à droite. Si le nom est déjà pris, rien n’est remplacé. Les quatre indications à droite rappellent qu’un nouveau dossier part vide et hors ligne. Aucun réglage de sortie du spectacle précédent n’est repris.
 
 Dans le pupitre, suis le [premier exercice](interface.md), puis utilise **Sauvegarder** pour créer le journal du spectacle. La sauvegarde automatique s’active séparément dans le menu **Sauvegardes**. Si le moteur ne démarre pas après la création, le dossier reste en place.
 
 ## Retrouver une conduite
 
-Dans **Backup → Shows**, choisis **Dossier…** pour afficher les journaux d’un spectacle ou **Bibliothèque…** pour parcourir les spectacles d’un dossier parent. Le bouton du volume en haut rouvre le sélecteur. Aucun dossier n’est parcouru avant ton choix.
+**Dossier…** présente les versions du spectacle choisi. **Bibliothèque…** parcourt un dossier parent. Au démarrage, GrandFA lit la liste locale. Il vérifie le dossier quand tu choisis un spectacle.
 
-- Utilise le champ de recherche et les en-têtes de date, nom et taille. La sélection suit le dossier après un tri. **Clear** efface la recherche. **Back** remonte d’un niveau. **F5** relit les données du support.
+- Utilise la recherche et les en-têtes de colonne pour trier les résultats. **Effacer** vide la recherche. **Retour** remonte d’un niveau. **F5** relit la liste.
 - Le catalogue examine les enfants directs du dossier choisi, dans une limite de 2 048 objets examinés et 512 spectacles affichés. En cas de liste partielle ou d’erreur de lecture, utilise **Dossier…** pour examiner un emplacement précis. Le filtre s’applique aux résultats déjà recueillis.
-- **Show History** affiche le détail de la ligne sélectionnée. Les cases **Show Data**, **Autosave**, **Backup** et **Previous Versions** filtrent les fichiers affichés. **Check All** les rétablit. Ces choix ne suppriment rien et ne changent aucun réglage du moteur.
+- **Versions** affiche le détail de la ligne sélectionnée. Les cases **Manuelle**, **Automatique**, **Secours** et **Versions précédentes** filtrent la liste. **Tout afficher** rétablit les quatre catégories.
 
 ### Reprendre le pupitre
 
-Pour retrouver le patch enregistré, touche **Load · Charger le spectacle**. Le bouton **Rejoindre · Sans charger** retrouve le moteur détaché du même dossier sur le même poste. Vérifie l’état et le témoin DMX avant toute autre action. La mémoire peut être plus récente que le disque. Une deuxième interface simultanée est refusée. Sans moteur actif, **Rejoindre** ouvre un spectacle vide. Utilise alors **Charger** avant toute sauvegarde si tu veux restaurer une version.
+**Ouvrir le spectacle** demande le chargement de la sauvegarde choisie. Si le moteur du même dossier est encore actif après un détachement, GrandFA reprend la session en cours et préserve la mémoire, qui peut être plus récente que le disque. Vérifie l’état du pupitre et le témoin DMX. Une deuxième interface simultanée est refusée. **Ouvrir le pupitre** est réservé ici à un dossier sans sauvegarde.
 
 ### Charger un fichier
 
-**Load** ouvre la sauvegarde manuelle depuis la bibliothèque. Si seule une autre version est disponible, **Load…** fait d’abord apparaître les détails. Choisis la ligne voulue puis appuie sur **Load**. Quand tu masques une ligne sélectionnée, choisis à nouveau une ligne visible avant de charger.
+Depuis la bibliothèque, **Ouvrir le spectacle** propose la sauvegarde manuelle. Si seules d’autres versions sont disponibles, clique sur **Choisir la version** puis sur la ligne voulue et **Ouvrir le spectacle**. Si un filtre masque ta sélection, choisis une ligne visible.
 
 Le pupitre vérifie l’identité du dossier et du fichier, puis demande au moteur de contrôler le journal et sa révision. Le chargement n’est autorisé au démarrage que sur un moteur neuf, vide, identifié et sans sauvegarde automatique active. Un moteur rejoint conserve son état. Un fichier remplacé impose une nouvelle lecture. En cas de refus ou de réponse incertaine, consulte le journal du pupitre et **Sauvegardes → Comparer les sauvegardes** avant de poursuivre. Aucune tentative d’application n’est répétée automatiquement.
 
 ## Conserver une sélection après actualisation
 
-**F5** garde la sauvegarde sélectionnée si le dossier, le fichier et ses métadonnées sont toujours les mêmes. Si le fichier est masqué par le filtre, remplacé ou supprimé, choisis à nouveau une ligne. Le bouton **Load** ne doit pas revenir tout seul au journal manuel. Une ligne **À relire** signale que le fichier a changé pendant la lecture du tableau. Relance la lecture avant de choisir.
+**F5** garde la sauvegarde sélectionnée si le dossier, le fichier et ses métadonnées sont toujours les mêmes. Si le fichier est masqué par le filtre, remplacé ou supprimé, choisis à nouveau une ligne. La sélection ne revient pas automatiquement au journal manuel. Une ligne **À relire** signale que le fichier a changé pendant la lecture du tableau. Relance la lecture avant de choisir.
 
-Après une réponse lente du disque, le pupitre contrôle encore la liaison et la validité de la demande avant de charger. En cas de coupure après envoi, vérifie la mémoire avant toute nouvelle ouverture. Le scénario de démarrage compare les deux niveaux sur les 512 canaux d’un gradateur de test. Il couvre aussi le changement de dossier pendant une pression sur **Rejoindre**.
+Après une réponse lente du disque, le pupitre contrôle encore la liaison et la validité de la demande avant de charger. En cas de coupure après envoi, vérifie la mémoire avant toute nouvelle ouverture. Le scénario de démarrage compare les deux niveaux sur les 512 canaux d’un gradateur de test. Il couvre aussi le changement de dossier pendant une pression sur le bouton d’ouverture.
 
 ## Lire le tableau des sauvegardes
 
@@ -86,7 +100,7 @@ Un emplacement peut abriter un moteur détaché ou des points de retour même si
 
 - Utilise **Tab** et **Maj + Tab** pour changer de commande, puis **Entrée** ou **Espace** pour activer un bouton.
 - Sur un bouton de rubrique, **Haut** et **Bas** changent de rubrique. Dans le tableau, ils changent de ligne. **Début** et **Fin** sélectionnent la première ou la dernière ligne.
-- **Ctrl + O** rejoint Shows, **Ctrl + N** rejoint New Show, **Ctrl + F** rejoint la recherche des guides. Sur Mac, utilise **Commande** à la place de **Ctrl**. Ces raccourcis ne créent aucun dossier.
+- **Ctrl + O** ouvre **Spectacles**, **Ctrl + N** ouvre **Nouveau**, **Ctrl + F** rejoint la recherche des guides. Sur Mac, utilise **Commande** à la place de **Ctrl**. Ces raccourcis ne créent aucun dossier.
 - **F1** rejoint les guides. **Échap** revient de Prisme ou des guides à la rubrique précédente.
 
 ## Autres accès
@@ -97,7 +111,7 @@ Un emplacement peut abriter un moteur détaché ou des points de retour même si
 - **Diagnostic → Synchro lumière et vidéo** compare les départs OSC et DMX en boucle locale. Les écarts sont consultables dans le [graphique avec export CSV](banc-av.md).
 - **F1 Aide** place le curseur sur **Filtrer les guides**. Saisis un sujet, une touche ou un modèle de boîtier. Par exemple, `ENTTEC 70303` retrouve [Open DMX USB](usb-direct.md), `70304` retrouve [DMX USB Pro](usb-dmx.md) et `F5 Temp` retrouve [Temp sur les exécuteurs](temp-pupitre.md). Les accents et l’ordre des mots n’ont pas d’importance. Le filtre consulte les titres, noms des notices et mots-clés connus sur le poste.
 - Utilise **↑** et **↓** ou **Précédent** et **Suivant** pour changer de guide. **Tout voir** rétablit la liste en conservant la notice ouverte. Appuie sur **Entrée** depuis le filtre ou sur **Ctrl + F** (**Commande + F** sur Mac) pour rejoindre **Dans ce guide**. Une nouvelle pression sur Entrée cherche l’occurrence suivante dans le texte. Les liens restent inactifs. **Retour** ou Échap retrouve la rubrique précédente.
-- La croix du bandeau ou Échap hors des guides ferme l’accueil. Aucun historique des dossiers récents n’est écrit par GrandFA. Le passage d’une rubrique à l’autre conserve les choix seulement pendant l’ouverture de cette fenêtre.
+- La croix du bandeau ou **Échap** hors des guides ferme l’accueil. Les raccourcis mémorisés restent disponibles au lancement suivant.
 
 ## Consulter un guide pendant la conduite
 

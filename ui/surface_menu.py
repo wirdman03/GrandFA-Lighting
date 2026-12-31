@@ -4,10 +4,10 @@ from pathlib import Path
 import unicodedata
 
 if __package__:
-    from . import build_info
+    from . import brand, build_info
     from .surface_paint import BLACK, DARK, EMPTY, KEY, BAR, SELECT, LINE, WHITE, SOFT, YELLOW, GREEN
 else:
-    import build_info
+    import brand, build_info
     from surface_paint import BLACK, DARK, EMPTY, KEY, BAR, SELECT, LINE, WHITE, SOFT, YELLOW, GREEN
 
 
@@ -389,8 +389,10 @@ class MainMenu:
             p.box(a-2,t-2,r+2,b+2,BLACK)
             p.region("blank",(a,t,r,b))
             p.box(a,t,r,b,DARK)
-            p.box(a,t,r,t+41*s,BAR)
-            p.txt(a+12*s,t+21*s,"Shutdown Menu",WHITE,17,"w",True,width=r-a-69*s)
+            p.box(a,t,r,t+41*s,brand.NAVY)
+            stamp = brand.draw(p, brand.WORD, a+64*s, t+20*s, 120*s, 39*s)
+            pad = 126*s if stamp else 0
+            p.txt(a+12*s+pad,t+21*s,"Shutdown Menu",WHITE,17,"w",True,width=r-a-69*s-pad)
             p.button((r-46*s,t,r,t+42*s),"menu:close","×",size=21,tip="Fermer")
             slots=((329,47,491,129),(7,136,167,179),(168,47,328,129),(7,47,167,129))
             titles=("Lock",None,"Detach" if self.v.desk.shared else "Backup","Shutdown")
@@ -425,13 +427,13 @@ class MainMenu:
         x, y = (left + right - w) / 2, (top + bottom - h) / 2
         r, b = x + w, y + h
         p.region("blank", (x, y, r, b))
-        trim = "#9a9bac"
+        trim = brand.NAVY
         p.box(x - 3, y - 3, r + 3, b + 3, "#020202")
         p.rounded(x, y, r, b, trim, 10 * m)
         p.rounded(x + 4 * m, y + 50 * m, r - 4 * m, b - 4 * m, BLACK, 6 * m)
         p.box(x + 4 * m, y + 50 * m, r - 4 * m, y + 64 * m, BLACK)
         close = r - 51 * m
-        p.line(close, y, close, y + 50 * m, color=BLACK)
+        p.line(close, y, close, y + 50 * m, color=brand.EDGE)
         a = (close + r) / 2
         for j in (-1, 1):
             p.line(
@@ -446,7 +448,7 @@ class MainMenu:
         label_x = x + 15 * m
         if self.page and self.page != "power":
             p.line(x + 50 * m, y, x + 50 * m, y + 50 * m, color=BLACK)
-            p.line(x + 31 * m, y + 12 * m, x + 17 * m, y + 25 * m, x + 31 * m, y + 38 * m, color=BLACK, w=3)
+            p.line(x + 31 * m, y + 12 * m, x + 17 * m, y + 25 * m, x + 31 * m, y + 38 * m, color=brand.LIGHT, w=3)
             p.region("menu:back", (x, y, x + 50 * m, y + 50 * m), "Menu")
             label_x += 50 * m
         title = TITLES.get(self.page, "Menu")
@@ -472,19 +474,22 @@ class MainMenu:
             close = end - 300 * m
         name = caption(self.v.desk.directory)
         subtitle = build_info.VERSION
+        if brand.draw(p, brand.WORD, label_x+60*m, y+25*m, 127*m, 44*m):
+            label_x += 136*m
+            subtitle = subtitle.removeprefix(build_info.NAME + " ")
         if self.page == "lights":
             subtitle = "Pupitre local   ·   Éclairage des commandes à l’écran"
         p.txt(
             label_x,
             y + 17 * m,
             f"{title} [{name}]",
-            BLACK,
+            brand.LIGHT,
             min(20, 20 * m / s),
             "w",
             True,
             width=close - label_x - 10,
         )
-        p.txt(label_x, y + 39 * m, subtitle, BLACK, min(16, 16 * m / s), "w", width=close - label_x - 10)
+        p.txt(label_x, y + 39 * m, subtitle, SOFT, min(16, 16 * m / s), "w", width=close - label_x - 10)
         for index, (title, key) in enumerate(items):
             row, col = divmod(index, 4)
             a = x + (21 + 177 * col + (32 if col == 3 else 0)) * m

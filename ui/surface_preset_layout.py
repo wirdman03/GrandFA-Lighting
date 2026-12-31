@@ -239,7 +239,9 @@ class Editor:
             elif name == "new":
                 self.changed(())
             elif name == "factory":
-                self.changed(views.PRESET_HOME.panes)
+                self.changed(views.preset_template(self.panes, views.PRESET_HOME))
+            elif name == "families":
+                self.changed(views.preset_template(self.panes, views.PRESET_FAMILIES))
             elif name == "all":
                 self.changed(views.PRESET_BANKS.panes)
             elif name == "remove" or name.startswith("close:"):
@@ -340,9 +342,9 @@ class Editor:
         p.box(x,y,head,y+line,BAR)
         p.box(x+1,y+2,x+5,y+line-2,CYAN)
         p.txt(x+12*s,y+line*.5,"Edit View   /   "+self.caption,WHITE,15,"w",True,head-x-18*s)
-        actions = (("new","New"),("factory","Départ"),("undo","Undo"),("redo","Redo"),
+        actions = (("new","New"),("factory","Départ"),("families","Familles"),("undo","Undo"),("redo","Redo"),
                    ("save","Store View"),("close","Fermer"))
-        weights = (8,10,8,8,14,9)
+        weights = (7,9,11,7,7,14,9)
         unit = (r-head)/sum(weights)
         for i,(action,title) in enumerate(actions):
             end = head+unit*weights[i]
