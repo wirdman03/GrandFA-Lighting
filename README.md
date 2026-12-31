@@ -24,6 +24,12 @@
 > [!WARNING]
 > **Version de test.** Pour l’instant, évitez de l’utiliser en spectacle. Travaillez sur une copie de votre show et laissez les sorties désarmées pour découvrir le logiciel.
 
+| **Scène 3D** | **Presets et couleurs** |
+| :---: | :---: |
+| [![GrandFA affiche quatre faisceaux bleus et quatre verts à côté des niveaux des projecteurs](docs/apercus/scene.png)](docs/apercus/scene.png) | [![Banque de presets, grille de sélection et réglage de couleur de huit PAR dans GrandFA](docs/apercus/presets.png)](docs/apercus/presets.png) |
+
+<p align="center"><sub>GrandFA 0.1.0 sur Mac · Démonstration sans matériel · Cliquez sur une capture pour l’agrandir.</sub></p>
+
 ## Créez votre premier tableau
 
 Choisissez vos [projecteurs](docs/bibliotheque-projecteurs.md), réglez les couleurs et les positions, puis enregistrez vos presets. Dans le [Phaser](docs/phaser-surface.md), faites passer une vague de lumière d’un projecteur au suivant. Regardez le résultat sur la [scène 3D](docs/scene3d.md) et enchaînez vos tableaux avec **GO**.
