@@ -4,8 +4,8 @@ Au lancement, le pupitre illustré montre les vues Scène et Preset de GrandFA. 
 
 ## Rouvrir un spectacle
 
-1. Dans **Spectacles**, choisis ton spectacle dans la liste. Tu peux chercher son nom ou son dossier.
-2. Appuie sur **Entrée**, double-clique sur la ligne ou clique sur **Ouvrir le spectacle**.
+1. Dans **Mes spectacles**, cherche le nom du spectacle ou celui de son dossier.
+2. Appuie sur **↓** pour passer de la recherche à la liste. Choisis la ligne avec **↑** ou **↓**, puis appuie sur **Entrée**. À la souris, double-clique sur la ligne ou sélectionne-la et clique sur **Ouvrir le spectacle**.
 3. Si la sauvegarde a changé, GrandFA affiche les **Versions**. Vérifie la date et choisis celle que tu veux ouvrir. Si le disque manque, reconnecte-le et appuie sur **F5**.
 
 **Un spectacle plus ancien manque dans la liste ?** Choisis **Bibliothèque…**, indique le dossier qui contient tes spectacles, puis clique sur **Ajouter aux récents**. La commande ajoute les sauvegardes manuelles affichées sans remplacer les raccourcis déjà mémorisés. Clique sur **Retour** pour les voir. Pour un seul spectacle, **Dossier…** suffit.

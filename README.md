@@ -28,7 +28,7 @@
 
 ## À découvrir dans la 0.1.1
 
-- [**Mes spectacles**](docs/accueil.md) retrouve vos sauvegardes récentes. Tapez un nom de spectacle ou de dossier, puis appuyez sur **Entrée**.
+- [**Mes spectacles**](docs/accueil.md) retrouve vos sauvegardes récentes. Tapez un nom de spectacle ou de dossier. Appuyez sur **↓** pour passer à la liste, puis sur **Entrée** pour ouvrir le spectacle sélectionné.
 - [**Couleurs**](docs/couleur-surface.md) permet de chercher par nom, marque ou référence. Essayez `L106` ou `Rosco 80`. Une même action règle les appareils RGB et CMY compatibles en conservant l’intensité.
 - [**Familles**](docs/presets-surface.md) réunit les couleurs, les positions et les gobos dans la vue Preset. Le panneau [**Optiques**](docs/plages-programmeur.md) propose les positions indiquées dans le profil GDTF associé.
 
